@@ -1,5 +1,5 @@
 <view class="schedule-page">
-  <image class="bg" src="/assets/images/content_bg.png" mode="widthFix" />
+  <image class="bg" src="/assets/images/content_bg.png" mode="aspectFill" />
 
   <view class="body">
     <view class="week-row">
