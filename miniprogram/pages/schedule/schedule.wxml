@@ -1,0 +1,15 @@
+<view class="schedule-page">
+  <image class="bg" src="/assets/images/content_bg.png" mode="widthFix" />
+  <view class="panel">
+    <text class="title">我的任务</text>
+    <view wx:if="{{ loading }}" class="hint">加载中...</view>
+    <view wx:elif="{{ error }}" class="hint err">{{ error }}</view>
+    <scroll-view wx:else scroll-y class="list">
+      <view wx:for="{{ tasks }}" wx:key="id" class="task-row">
+        <text class="task-title">{{ item.title || item.description || '任务' }}</text>
+        <text class="task-meta">{{ item.checkinTime || '' }}</text>
+      </view>
+      <view wx:if="{{ tasks.length === 0 }}" class="hint">暂无任务</view>
+    </scroll-view>
+  </view>
+</view>

@@ -1,0 +1,51 @@
+<view class="login-modal-overlay" wx:if="{{ visible }}">
+  <view class="login-modal">
+    <view class="login-modal-header">
+      <text class="login-modal-title">{{ isRegisterMode ? '注册' : '登录' }}</text>
+    </view>
+    <view class="login-modal-body">
+      <view class="form-group">
+        <text class="form-label">用户名</text>
+        <input
+          class="form-input"
+          value="{{ username }}"
+          placeholder="请输入用户名"
+          disabled="{{ loading }}"
+          bindinput="onUsernameInput"
+          confirm-type="done"
+        />
+      </view>
+      <view class="form-group">
+        <text class="form-label">密码</text>
+        <input
+          class="form-input"
+          password
+          value="{{ password }}"
+          placeholder="请输入密码"
+          disabled="{{ loading }}"
+          bindinput="onPasswordInput"
+        />
+      </view>
+      <view class="form-group" wx:if="{{ isRegisterMode }}">
+        <text class="form-label">邀请码</text>
+        <input
+          class="form-input"
+          value="{{ inviteCode }}"
+          placeholder="请输入邀请码"
+          disabled="{{ loading }}"
+          bindinput="onInviteInput"
+        />
+      </view>
+      <view class="error-message" wx:if="{{ errorMessage }}">{{ errorMessage }}</view>
+    </view>
+    <view class="login-modal-footer">
+      <button class="login-button" disabled="{{ !canSubmit }}" bindtap="handleSubmit">
+        {{ loading ? (isRegisterMode ? '注册中...' : '登录中...') : (isRegisterMode ? '注册并登录' : '登录') }}
+      </button>
+      <view class="switch-mode">
+        <text class="switch-text">{{ isRegisterMode ? '已有账号？' : '还没有账号？' }}</text>
+        <button class="switch-button" disabled="{{ loading }}" bindtap="toggleMode">去{{ isRegisterMode ? '登录' : '注册' }}</button>
+      </view>
+    </view>
+  </view>
+</view>

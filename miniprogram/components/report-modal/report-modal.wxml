@@ -1,0 +1,18 @@
+<view class="report-overlay" wx:if="{{ visible }}">
+  <view class="report-sheet">
+    <view class="report-header">
+      <text class="report-title">{{ title }}</text>
+      <text class="report-sub" wx:if="{{ subtitle }}">{{ subtitle }}</text>
+    </view>
+    <scroll-view scroll-y class="report-body" enhanced show-scrollbar="{{ false }}">
+      <text class="report-summary" wx:if="{{ summary }}">{{ summary }}</text>
+      <view class="report-meta" wx:if="{{ emotionScore }}">
+        <text>情绪综合评分：{{ emotionScore }}</text>
+      </view>
+    </scroll-view>
+    <view class="report-actions">
+      <button class="btn-download" bindtap="onDownloadTap">下载报告</button>
+      <button class="btn-ok" bindtap="onConfirm">完成</button>
+    </view>
+  </view>
+</view>

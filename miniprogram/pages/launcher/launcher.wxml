@@ -1,0 +1,11 @@
+<view class="launcher">
+  <view class="launcher-bg" style="background-image: url('/assets/images/landing_bg.jpg');">
+    <image class="slogan" src="/assets/images/landing_slogan.png" mode="widthFix" />
+    <image class="foot" src="/assets/images/landing_foot.png" mode="widthFix" />
+  </view>
+  <view class="loading-mask" wx:if="{{ bootLoading }}">
+    <text class="loading-text">加载中...</text>
+  </view>
+  <login-modal visible="{{ showLogin }}" bind:success="onLoginSuccess" />
+  <questionnaire-modal visible="{{ showQuestionnaire }}" bind:complete="onQuestionnaireComplete" />
+</view>

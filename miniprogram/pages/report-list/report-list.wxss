@@ -1,0 +1,50 @@
+.page {
+  min-height: 100vh;
+  background: #f7f8fa;
+}
+
+.loading,
+.empty {
+  padding: 80rpx;
+  text-align: center;
+  color: #86909c;
+  font-size: 28rpx;
+}
+
+.list {
+  height: 100vh;
+  padding: 24rpx;
+  box-sizing: border-box;
+}
+
+.card {
+  background: #fff;
+  border-radius: 16rpx;
+  padding: 24rpx;
+  margin-bottom: 20rpx;
+}
+
+.card-head {
+  display: flex;
+  justify-content: space-between;
+  font-size: 24rpx;
+  color: #86909c;
+  margin-bottom: 12rpx;
+}
+
+.score {
+  color: #6b73ff;
+}
+
+.summary {
+  font-size: 28rpx;
+  color: #1d2129;
+  line-height: 1.5;
+}
+
+.more {
+  text-align: center;
+  padding: 24rpx;
+  color: #86909c;
+  font-size: 26rpx;
+}

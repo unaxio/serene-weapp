@@ -1,0 +1,129 @@
+.questionnaire-modal {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 9998;
+  background: #f7f8fa;
+  display: flex;
+  flex-direction: column;
+}
+
+.questionnaire-modal__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 24rpx 32rpx;
+  padding-top: calc(24rpx + env(safe-area-inset-top));
+}
+
+.questionnaire-modal__back {
+  width: 72rpx;
+  height: 72rpx;
+  border: none;
+  background: transparent;
+  font-size: 48rpx;
+  line-height: 72rpx;
+  color: #333;
+}
+
+.questionnaire-modal__back--disabled {
+  opacity: 0.3;
+}
+
+.questionnaire-modal__progress {
+  display: flex;
+  gap: 12rpx;
+}
+
+.questionnaire-modal__dot {
+  width: 16rpx;
+  height: 16rpx;
+  border-radius: 50%;
+  background: #ddd;
+}
+
+.questionnaire-modal__dot--active {
+  background: #6b73ff;
+}
+
+.questionnaire-modal__placeholder {
+  width: 72rpx;
+}
+
+.questionnaire-modal__body {
+  flex: 1;
+  padding: 32rpx;
+  overflow-y: auto;
+}
+
+.questionnaire-modal__title {
+  font-size: 40rpx;
+  font-weight: 600;
+  color: #1d2129;
+  margin-bottom: 40rpx;
+}
+
+.questionnaire-modal__hint {
+  font-size: 28rpx;
+  font-weight: 400;
+  color: #86909c;
+}
+
+.questionnaire-modal__options {
+  display: flex;
+  flex-direction: column;
+  gap: 24rpx;
+}
+
+.questionnaire-modal__options--double {
+  flex-direction: row;
+  flex-wrap: wrap;
+}
+
+.questionnaire-modal__options--double .questionnaire-modal__option {
+  width: calc(50% - 12rpx);
+  box-sizing: border-box;
+}
+
+.questionnaire-modal__option {
+  display: flex;
+  align-items: center;
+  padding: 28rpx 32rpx;
+  border-radius: 24rpx;
+  background: #fff;
+  border: 2rpx solid #e5e6eb;
+  text-align: left;
+}
+
+.questionnaire-modal__option--selected {
+  border-color: #6b73ff;
+  background: #f0f1ff;
+}
+
+.questionnaire-modal__option-leading {
+  margin-right: 16rpx;
+  font-size: 40rpx;
+}
+
+.questionnaire-modal__option-text {
+  flex: 1;
+  font-size: 30rpx;
+  color: #1d2129;
+}
+
+.questionnaire-modal__next {
+  margin-top: 48rpx;
+  width: 100%;
+  padding: 28rpx;
+  border-radius: 16rpx;
+  background: linear-gradient(135deg, #6b73ff, #8b5cf6);
+  color: #fff;
+  font-size: 32rpx;
+  border: none;
+}
+
+.questionnaire-modal__next--disabled {
+  opacity: 0.5;
+}

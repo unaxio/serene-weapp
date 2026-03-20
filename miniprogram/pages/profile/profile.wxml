@@ -1,0 +1,57 @@
+<view class="profile-page">
+  <view class="user-row">
+    <image class="avatar" src="/assets/images/default_avatar.png" mode="aspectFill" />
+    <view class="user-meta">
+      <view class="line1">
+        <text class="nick">{{ nickName }}</text>
+        <text class="badge">{{ badgeText }}</text>
+      </view>
+      <button class="points-btn" bindtap="goPoints">
+        <image class="leaf" src="/assets/images/leaf.png" mode="widthFix" />
+        <text>疗愈值: {{ points }}</text>
+      </button>
+    </view>
+    <button class="settings-btn" bindtap="openSettings">设置</button>
+  </view>
+
+  <view class="section">
+    <text class="section-title">今日情绪评分</text>
+    <view class="mood-box" wx:if="{{ moodScore !== null }}">
+      <text class="score">{{ moodScore }}</text>
+      <text class="mood-desc">{{ moodDesc }}</text>
+    </view>
+    <text wx:else class="empty">还没有评分，快去聊愈吧～</text>
+  </view>
+
+  <view class="section">
+    <text class="section-title">最近的心情</text>
+    <text class="hint">日历功能可在后续版本完善</text>
+  </view>
+
+  <view class="drawer-mask" wx:if="{{ showSettings }}" bindtap="closeSettings">
+    <view class="drawer" catchtap="noop">
+      <view class="drawer-head">
+        <text bindtap="closeSettings">‹</text>
+        <text class="drawer-title">设置</text>
+      </view>
+      <button class="drawer-item" bindtap="goReports">查看历史报告</button>
+      <button class="drawer-item" bindtap="openPwd">修改密码</button>
+      <button class="logout" bindtap="logout">退出登录</button>
+    </view>
+  </view>
+
+  <view class="pwd-mask" wx:if="{{ showPwd }}" catchtap="closePwd">
+    <view class="pwd-modal" catchtap="noop">
+      <text class="pwd-title">修改密码</text>
+      <input class="pwd-input" password placeholder="当前密码" value="{{ pwd0 }}" bindinput="onPwd0" />
+      <input class="pwd-input" password placeholder="新密码" value="{{ pwd1 }}" bindinput="onPwd1" />
+      <input class="pwd-input" password placeholder="确认新密码" value="{{ pwd2 }}" bindinput="onPwd2" />
+      <text class="pwd-err" wx:if="{{ pwdError }}">{{ pwdError }}</text>
+      <view class="pwd-actions">
+        <button bindtap="closePwd">取消</button>
+        <button bindtap="submitPwd" loading="{{ pwdLoading }}">确定</button>
+      </view>
+    </view>
+  </view>
+
+</view>

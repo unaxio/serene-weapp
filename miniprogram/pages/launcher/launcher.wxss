@@ -1,0 +1,44 @@
+.launcher {
+  min-height: 100vh;
+  position: relative;
+}
+
+.launcher-bg {
+  min-height: 100vh;
+  background-size: cover;
+  background-position: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding-top: 120rpx;
+  box-sizing: border-box;
+}
+
+.slogan {
+  width: 486rpx;
+  margin-top: 80rpx;
+}
+
+.foot {
+  width: 178rpx;
+  margin-top: auto;
+  margin-bottom: 120rpx;
+}
+
+.loading-mask {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(255, 255, 255, 0.6);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 5000;
+}
+
+.loading-text {
+  font-size: 28rpx;
+  color: #666;
+}

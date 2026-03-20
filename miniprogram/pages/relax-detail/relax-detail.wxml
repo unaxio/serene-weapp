@@ -1,0 +1,10 @@
+<view class="page">
+  <view class="loading" wx:if="{{ loading }}">加载中...</view>
+  <view wx:elif="{{ error }}" class="err">{{ error }}</view>
+  <view wx:else class="body">
+    <text class="title">{{ title }}</text>
+    <image wx:if="{{ cover }}" class="cover" src="{{ cover }}" mode="widthFix" />
+    <button wx:if="{{ audioUrl }}" class="play" bindtap="toggleAudio">{{ playing ? '暂停' : '播放' }}</button>
+    <text class="desc">{{ description }}</text>
+  </view>
+</view>

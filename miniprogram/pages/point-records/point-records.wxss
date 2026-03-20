@@ -1,0 +1,23 @@
+.page {
+  min-height: 100vh;
+  background: #f7f8fa;
+}
+
+.loading {
+  padding: 48rpx;
+  text-align: center;
+  color: #86909c;
+}
+
+.list {
+  height: 100vh;
+  padding: 24rpx;
+  box-sizing: border-box;
+}
+
+.raw {
+  font-size: 24rpx;
+  color: #4e5969;
+  white-space: pre-wrap;
+  word-break: break-all;
+}

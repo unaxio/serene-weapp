@@ -1,0 +1,21 @@
+<view class="page">
+  <view class="loading" wx:if="{{ loading && items.length === 0 }}">加载中...</view>
+  <view class="empty" wx:elif="{{ items.length === 0 }}">暂无历史报告</view>
+  <scroll-view wx:else scroll-y class="list" bindscrolltolower="onReachEnd">
+    <view
+      wx:for="{{ items }}"
+      wx:key="id"
+      class="card"
+      data-index="{{ index }}"
+      bindtap="openItem"
+    >
+      <view class="card-head">
+        <text>{{ item.createdAt }}</text>
+        <text wx:if="{{ item.result && item.result.emotionScore != null }}" class="score">情绪分 {{ item.result.emotionScore }}</text>
+      </view>
+      <text class="summary">{{ item.summaryPreview }}</text>
+    </view>
+    <view class="more" wx:if="{{ loadingMore }}">加载更多...</view>
+  </scroll-view>
+  <report-modal visible="{{ showModal }}" report="{{ modalReport }}" bind:confirm="closeModal" />
+</view>

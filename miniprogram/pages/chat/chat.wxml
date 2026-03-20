@@ -1,0 +1,106 @@
+<view class="chat-page" style="background-image: url('/assets/images/page_bg.jpg');">
+  <view class="header" wx:if="{{ chatMode === 'text' }}">
+    <view class="back-row">
+      <button class="back-btn" bindtap="onBack">‹</button>
+      <text wx:if="{{ canGenerateReport }}" class="back-hint">结束并查看报告</text>
+    </view>
+  </view>
+
+  <view class="modal-mask" wx:if="{{ showDigitalModal }}">
+    <view class="modal-panel">
+      <text class="modal-title">选择数字人形象</text>
+      <scroll-view scroll-y class="modal-list">
+        <view
+          wx:for="{{ digitalList }}"
+          wx:key="id"
+          class="pick-row {{ digitalSelected === item.id ? 'pick-row--on' : '' }}"
+          data-id="{{ item.id }}"
+          data-name="{{ item.nameEn || item.name }}"
+          data-photo="{{ item.photo }}"
+          bindtap="onPickDigital"
+        >
+          <text>{{ item.name || item.nameEn || item.id }}</text>
+        </view>
+      </scroll-view>
+      <button class="modal-ok" disabled="{{ !digitalSelected }}" bindtap="onConfirmDigital">确定</button>
+    </view>
+  </view>
+
+  <view class="modal-mask" wx:if="{{ showAgentModal }}">
+    <view class="modal-panel">
+      <text class="modal-title">选择沟通风格</text>
+      <scroll-view scroll-y class="modal-list">
+        <view
+          wx:for="{{ agentList }}"
+          wx:key="id"
+          class="pick-row {{ agentSelected === item.id ? 'pick-row--on' : '' }}"
+          data-id="{{ item.id }}"
+          bindtap="onPickAgent"
+        >
+          <text>{{ item.name || item.id }}</text>
+        </view>
+      </scroll-view>
+      <view class="modal-btns">
+        <button class="modal-cancel" bindtap="onAgentBack">返回</button>
+        <button class="modal-ok" disabled="{{ !agentSelected }}" bindtap="onConfirmAgent">确定</button>
+      </view>
+    </view>
+  </view>
+
+  <view class="gen-mask" wx:if="{{ isGeneratingReport }}">
+    <text class="gen-text">正在生成报告...</text>
+  </view>
+
+  <report-modal visible="{{ showReportModal }}" report="{{ reportPayload }}" bind:confirm="onReportConfirm" />
+
+  <view class="content" wx:if="{{ chatMode === 'text' }}">
+    <view class="portrait-wrap">
+      <image class="portrait" src="/assets/images/portrait.png" mode="aspectFit" />
+    </view>
+    <scroll-view scroll-y scroll-into-view="{{ scrollIntoView }}" class="msg-scroll">
+      <view
+        wx:for="{{ messages }}"
+        wx:for-index="idx"
+        wx:key="idx"
+        id="m{{ idx }}"
+        class="bubble-wrap {{ item.type === 'user' ? 'bubble-wrap--user' : '' }}"
+      >
+        <view class="bubble {{ item.type === 'user' ? 'bubble--user' : 'bubble--ai' }}">
+          <text>{{ item.content }}</text>
+        </view>
+      </view>
+    </scroll-view>
+    <text class="ai-tip">内容由AI生成</text>
+  </view>
+
+  <view class="content idle" wx:if="{{ chatMode === 'idle' }}">
+    <view class="portrait-wrap">
+      <image class="portrait" src="/assets/images/portrait.png" mode="aspectFit" />
+    </view>
+    <scroll-view scroll-y class="msg-scroll idle-scroll">
+      <view
+        wx:for="{{ messages }}"
+        wx:for-index="idx"
+        wx:key="idx"
+        class="bubble-wrap"
+      >
+        <view class="bubble bubble--ai"><text>{{ item.content }}</text></view>
+      </view>
+    </scroll-view>
+    <button class="start-btn" bindtap="onStartChat">
+      <image class="start-img" src="/assets/images/main_btn_text.png" mode="widthFix" />
+    </button>
+  </view>
+
+  <view class="footer" wx:if="{{ chatMode === 'text' }}">
+    <input
+      class="footer-input"
+      value="{{ inputValue }}"
+      placeholder="输入消息"
+      confirm-type="send"
+      bindinput="onInput"
+      bindconfirm="onSend"
+    />
+    <button class="send-btn" bindtap="onSendTap">发送</button>
+  </view>
+</view>

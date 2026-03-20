@@ -1,0 +1,53 @@
+{
+  "pages": [
+    "pages/launcher/launcher",
+    "pages/chat/chat",
+    "pages/schedule/schedule",
+    "pages/relax/relax",
+    "pages/profile/profile",
+    "pages/report-list/report-list",
+    "pages/point-records/point-records",
+    "pages/relax-detail/relax-detail"
+  ],
+  "window": {
+    "navigationBarTextStyle": "black",
+    "navigationBarTitleText": "Serene",
+    "navigationBarBackgroundColor": "#ffffff"
+  },
+  "tabBar": {
+    "color": "#86909c",
+    "selectedColor": "#6b73ff",
+    "backgroundColor": "#ffffff",
+    "borderStyle": "black",
+    "list": [
+      {
+        "pagePath": "pages/chat/chat",
+        "text": "聊愈",
+        "iconPath": "assets/tab/icon0.png",
+        "selectedIconPath": "assets/tab/icon0-active.png"
+      },
+      {
+        "pagePath": "pages/schedule/schedule",
+        "text": "知行",
+        "iconPath": "assets/tab/icon1.png",
+        "selectedIconPath": "assets/tab/icon1-active.png"
+      },
+      {
+        "pagePath": "pages/relax/relax",
+        "text": "疗愈",
+        "iconPath": "assets/tab/icon2.png",
+        "selectedIconPath": "assets/tab/icon2-active.png"
+      },
+      {
+        "pagePath": "pages/profile/profile",
+        "text": "我的",
+        "iconPath": "assets/tab/icon3.png",
+        "selectedIconPath": "assets/tab/icon3-active.png"
+      }
+    ]
+  },
+  "style": "v2",
+  "componentFramework": "glass-easel",
+  "lazyCodeLoading": "requiredComponents",
+  "libVersion": "3.5.5"
+}

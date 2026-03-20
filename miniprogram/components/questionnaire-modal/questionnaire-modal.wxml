@@ -1,0 +1,42 @@
+<view class="questionnaire-modal" wx:if="{{ visible }}">
+  <view class="questionnaire-modal__header">
+    <button
+      class="questionnaire-modal__back {{ currentIndex === 0 ? 'questionnaire-modal__back--disabled' : '' }}"
+      disabled="{{ currentIndex === 0 }}"
+      bindtap="onBack"
+    >‹</button>
+    <view class="questionnaire-modal__progress">
+      <view
+        wx:for="{{ dots }}"
+        wx:key="*this"
+        class="questionnaire-modal__dot {{ index <= currentIndex ? 'questionnaire-modal__dot--active' : '' }}"
+      />
+    </view>
+    <view class="questionnaire-modal__placeholder" />
+  </view>
+  <view class="questionnaire-modal__body" wx:if="{{ currentQuestion }}">
+    <view class="questionnaire-modal__title">
+      {{ currentQuestion.title }}
+      <text wx:if="{{ currentQuestion.hint }}" class="questionnaire-modal__hint">{{ currentQuestion.hint }}</text>
+    </view>
+    <view
+      class="questionnaire-modal__options {{ currentQuestion.layout === 'doubleColumn' ? 'questionnaire-modal__options--double' : '' }}"
+    >
+      <button
+        wx:for="{{ currentQuestion.options }}"
+        wx:key="id"
+        class="questionnaire-modal__option {{ selectedMap[item.id] ? 'questionnaire-modal__option--selected' : '' }}"
+        data-id="{{ item.id }}"
+        bindtap="onToggleOption"
+      >
+        <text wx:if="{{ item.leadingEmoji }}" class="questionnaire-modal__option-leading">{{ item.leadingEmoji }}</text>
+        <text class="questionnaire-modal__option-text">{{ item.text }}</text>
+      </button>
+    </view>
+    <button
+      class="questionnaire-modal__next {{ !canNext ? 'questionnaire-modal__next--disabled' : '' }}"
+      disabled="{{ !canNext }}"
+      bindtap="onNext"
+    >{{ isLast ? '完成' : '继续' }}</button>
+  </view>
+</view>

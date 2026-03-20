@@ -1,0 +1,6 @@
+{
+  "navigationBarTitleText": "聊愈",
+  "usingComponents": {
+    "report-modal": "/components/report-modal/report-modal"
+  }
+}
