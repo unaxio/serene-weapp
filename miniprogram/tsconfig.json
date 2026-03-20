@@ -1,0 +1,18 @@
+{
+  "compilerOptions": {
+    "target": "ES2018",
+    "module": "CommonJS",
+    "strict": true,
+    "noEmit": false,
+    "skipLibCheck": true,
+    "lib": ["ES2018", "DOM"],
+    "typeRoots": ["../typings"],
+    "esModuleInterop": true,
+    "allowSyntheticDefaultImports": true,
+    "moduleResolution": "node",
+    "noUnusedLocals": false,
+    "noUnusedParameters": false
+  },
+  "include": ["./**/*.ts", "../typings/**/*.d.ts"],
+  "exclude": ["node_modules"]
+}

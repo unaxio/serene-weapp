@@ -11,7 +11,6 @@ type Resource = {
   id: string
   title?: string
   tagLevel2Id?: string
-  coverUrl?: string
   coverPath?: string
   _cover?: string
 }
@@ -39,9 +38,6 @@ Page({
   },
 
   coverOf(r: Resource): string {
-    if (r.coverUrl) {
-      return r.coverUrl.startsWith('http') ? r.coverUrl : getImageUrl(r.coverUrl)
-    }
     if (r.coverPath) return getImageUrl(r.coverPath)
     return '/assets/images/item_sample.png'
   },

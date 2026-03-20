@@ -2,7 +2,9 @@
   "name": "miniprogram-ts-quickstart",
   "version": "1.0.0",
   "description": "",
-  "scripts": {},
+  "scripts": {
+    "build:mp": "tsc -p miniprogram/tsconfig.json"
+  },
   "keywords": [],
   "author": "",
   "license": "",

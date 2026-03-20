@@ -1,15 +1,236 @@
 <view class="schedule-page">
   <image class="bg" src="/assets/images/content_bg.png" mode="widthFix" />
-  <view class="panel">
-    <text class="title">我的任务</text>
-    <view wx:if="{{ loading }}" class="hint">加载中...</view>
-    <view wx:elif="{{ error }}" class="hint err">{{ error }}</view>
-    <scroll-view wx:else scroll-y class="list">
-      <view wx:for="{{ tasks }}" wx:key="id" class="task-row">
-        <text class="task-title">{{ item.title || item.description || '任务' }}</text>
-        <text class="task-meta">{{ item.checkinTime || '' }}</text>
+
+  <view class="body">
+    <view class="week-row">
+      <view
+        wx:for="{{ weekCards }}"
+        wx:key="dateKey"
+        class="date-card {{ item.active ? 'date-card--active' : '' }}"
+        data-ts="{{ item.ts }}"
+        bindtap="onSelectDay"
+      >
+        <text class="date-card__wd">{{ item.wd }}</text>
+        <text class="date-card__num">{{ item.num }}</text>
+        <view wx:if="{{ item.hasPlan }}" class="date-card__dot" />
       </view>
-      <view wx:if="{{ tasks.length === 0 }}" class="hint">暂无任务</view>
+    </view>
+
+    <scroll-view scroll-y class="plan-scroll" show-scrollbar="{{ false }}">
+      <view wx:if="{{ isLoadingTasks }}" class="loading-state">
+        <text>正在加载任务...</text>
+      </view>
+      <block wx:else>
+        <view
+          wx:for="{{ plansForDay }}"
+          wx:for-item="plan"
+          wx:key="taskId"
+          class="plan-wrap"
+        >
+          <view
+            class="plan-card"
+            data-id="{{ plan.taskId }}"
+            data-can-edit="{{ plan.canEdit }}"
+            bindtap="onPlanCardTap"
+          >
+              <view class="plan-header">
+                <view class="plan-title-area">
+                  <image class="task-icon" src="{{ plan.iconPath }}" mode="aspectFit" />
+                  <view class="title-with-edit">
+                    <text class="plan-title">{{ plan.title }}</text>
+                    <text wx:if="{{ plan.canEdit }}" class="edit-hint">✎</text>
+                  </view>
+                </view>
+                <view class="plan-score">
+                  <image class="score-icon" src="/assets/images/score.png" mode="aspectFit" />
+                  <text class="score-text">+{{ plan.score }}</text>
+                </view>
+              </view>
+              <view wx:if="{{ plan.desc }}" class="plan-desc">{{ plan.desc }}</view>
+              <view class="plan-actions">
+                <view wx:if="{{ plan.canDelete }}" class="delete-inline" data-id="{{ plan.taskId }}" catchtap="onDeletePlan">删除</view>
+                <view wx:if="{{ plan.isActive }}" class="alarm-section">
+                  <view class="alarm-btn" data-id="{{ plan.taskId }}" catchtap="onOpenAlarmForTask">
+                    <text wx:if="{{ plan.alarm }}">{{ plan.alarm }}</text>
+                    <text wx:else>设置提醒</text>
+                  </view>
+                </view>
+                <view
+                  wx:if="{{ !plan.isFutureTask && plan.isActive }}"
+                  class="action-btn {{ plan.isDone || plan.isExpired ? 'action-btn--disabled' : '' }}"
+                  catchtap="onActionTap"
+                  data-id="{{ plan.taskId }}"
+                  data-type="{{ plan.type }}"
+                  data-resource-id="{{ plan.resourceId }}"
+                  data-done="{{ plan.isDone }}"
+                  data-expired="{{ plan.isExpired }}"
+                  data-future="{{ plan.isFutureTask }}"
+                  data-title="{{ plan.title }}"
+                  data-score="{{ plan.score }}"
+                >
+                  {{ plan.actionText }}
+                </view>
+                <view
+                  wx:elif="{{ !plan.isFutureTask && (plan.isDone || plan.isExpired) }}"
+                  class="action-btn action-btn--disabled"
+                >
+                  {{ plan.actionText }}
+                </view>
+              </view>
+          </view>
+        </view>
+
+        <view wx:if="{{ showAddCard }}" class="add-card" catchtap="onOpenAdd">
+          <text class="add-plus">+</text>
+          <text>添加活动/日程</text>
+        </view>
+      </block>
     </scroll-view>
+  </view>
+
+  <!-- 添加/编辑：底部弹窗 -->
+  <view wx:if="{{ sheetAdd }}" class="sheet-root" catchtouchmove="preventMove">
+    <view class="sheet-mask" bindtap="onCloseAdd" />
+    <view class="sheet-panel sheet-panel--tall" catchtap="noop">
+      <view class="sheet-grab" />
+      <text class="sheet-title">{{ isEditMode ? '编辑任务' : '添加活动/日程' }}</text>
+
+      <view class="task-type-tabs">
+        <view wx:if="{{ isEditMode }}" class="task-type-tab task-type-tab--on">{{ editTypeTitle }}</view>
+        <block wx:else>
+          <view
+            class="task-type-tab {{ selectedTaskType === 'chat' ? 'task-type-tab--on' : '' }}"
+            data-type="chat"
+            bindtap="onPickTaskType"
+          >AI聊愈</view>
+          <view
+            class="task-type-tab {{ selectedTaskType === 'relax' ? 'task-type-tab--on' : '' }}"
+            data-type="relax"
+            bindtap="onPickTaskType"
+          >放松</view>
+          <view
+            class="task-type-tab {{ selectedTaskType === 'custom' ? 'task-type-tab--on' : '' }}"
+            data-type="custom"
+            bindtap="onPickTaskType"
+          >自定义</view>
+        </block>
+      </view>
+
+      <scroll-view scroll-y class="add-scroll">
+        <view wx:if="{{ selectedTaskType === 'chat' }}" class="block-pad">
+          <view class="chat-option chat-option--on">
+            <text class="chat-option-title">AI心理助手</text>
+            <text class="chat-option-desc">提供情绪疏导和心理支持</text>
+          </view>
+        </view>
+
+        <view wx:elif="{{ selectedTaskType === 'relax' }}" class="block-pad">
+          <view class="filter-row">
+            <view
+              class="filter-chip {{ selectedRelaxTag === '音疗' ? 'filter-chip--on' : '' }}"
+              data-tag="音疗"
+              bindtap="onRelaxFilter"
+            >音疗</view>
+            <view
+              class="filter-chip {{ selectedRelaxTag === '冥想' ? 'filter-chip--on' : '' }}"
+              data-tag="冥想"
+              bindtap="onRelaxFilter"
+            >冥想</view>
+          </view>
+          <view wx:if="{{ isLoadingResources }}" class="loading-state"><text>正在加载资源...</text></view>
+          <view wx:elif="{{ filteredResources.length === 0 }}" class="empty-state">暂无可用资源</view>
+          <block wx:else>
+            <view
+              wx:for="{{ filteredResources }}"
+              wx:key="id"
+              class="res-row {{ selectedResourceId === item.id ? 'res-row--on' : '' }}"
+              data-id="{{ item.id }}"
+              bindtap="onPickResource"
+            >
+              <image class="res-cover" src="{{ item._cover }}" mode="aspectFill" />
+              <text class="res-title">{{ item.tagLevel2Name }} - {{ item.title }}</text>
+            </view>
+          </block>
+        </view>
+
+        <view wx:else class="block-pad">
+          <text class="block-label">自定义任务</text>
+          <textarea
+            class="custom-area"
+            value="{{ customDescription }}"
+            placeholder="请输入任务描述"
+            maxlength="500"
+            bindinput="onCustomInput"
+          />
+          <text wx:if="{{ customTaskError }}" class="err-text">{{ customTaskError }}</text>
+        </view>
+      </scroll-view>
+
+      <view class="setting-rows">
+        <view class="setting-row" bindtap="onOpenAlarmForm">
+          <text class="setting-label">提醒</text>
+          <text class="setting-value">{{ alarmDisplayText }}</text>
+          <text class="chev">›</text>
+        </view>
+        <view class="setting-row" bindtap="onOpenRepeatForm">
+          <text class="setting-label">重复</text>
+          <text class="setting-value">{{ repeatDisplayText }}</text>
+          <text class="chev">›</text>
+        </view>
+      </view>
+
+      <view class="sheet-footer">
+        <button class="sheet-btn sheet-btn--ghost" bindtap="onCloseAdd">取消</button>
+        <button class="sheet-btn sheet-btn--primary" loading="{{ submitting }}" bindtap="onSubmitAdd">确定</button>
+      </view>
+    </view>
+  </view>
+
+  <!-- 提醒：底部弹窗（嵌套在添加之上） -->
+  <view wx:if="{{ sheetAlarm }}" class="sheet-root sheet-root--nested" catchtouchmove="preventMove">
+    <view class="sheet-mask" bindtap="onCloseAlarmOnly" />
+    <view class="sheet-panel" catchtap="noop">
+      <view class="sheet-grab" />
+      <text class="sheet-title">选择时间</text>
+      <picker mode="time" value="{{ alarmPickerValue }}" bindchange="onAlarmPickerChange">
+        <view class="time-picker-display">{{ alarmPickerValue }}</view>
+      </picker>
+      <text class="time-hint">点击上方时间可修改</text>
+      <view class="sheet-footer sheet-footer--triple">
+        <button class="sheet-btn sheet-btn--ghost" bindtap="onAlarmRemove">关闭提醒</button>
+        <button class="sheet-btn sheet-btn--ghost" bindtap="onCloseAlarmOnly">取消</button>
+        <button class="sheet-btn sheet-btn--primary" bindtap="onAlarmConfirm">确定</button>
+      </view>
+    </view>
+  </view>
+
+  <!-- 重复：底部弹窗 -->
+  <view wx:if="{{ sheetRepeat }}" class="sheet-root sheet-root--nested" catchtouchmove="preventMove">
+    <view class="sheet-mask" bindtap="onDismissRepeat" />
+    <view class="sheet-panel" catchtap="noop">
+      <view class="sheet-grab" />
+      <text class="sheet-title">重复</text>
+      <view class="repeat-block">
+        <view class="repeat-row" bindtap="onToggleNoRepeat">
+          <text class="{{ !repeatTempRepeating ? 'repeat-row__label--on' : '' }}">不重复</text>
+          <text wx:if="{{ !repeatTempRepeating }}" class="check">✓</text>
+        </view>
+        <view class="repeat-divider" />
+        <view
+          wx:for="{{ weekRepeatLabels }}"
+          wx:for-index="idx"
+          wx:key="idx"
+          class="repeat-row {{ repeatTempRepeating ? '' : 'repeat-row--muted' }}"
+          data-i="{{ idx }}"
+          bindtap="onToggleWeekday"
+        >
+          <text class="{{ repeatTempHabitDay[idx] && repeatTempRepeating ? 'repeat-row__label--on' : '' }}">{{ item }}</text>
+          <text wx:if="{{ repeatTempHabitDay[idx] && repeatTempRepeating }}" class="check">✓</text>
+        </view>
+      </view>
+      <view class="sheet-footer">
+        <button class="sheet-btn sheet-btn--primary" bindtap="onRepeatDone">确定</button>
+      </view>
+    </view>
   </view>
 </view>

@@ -1,6 +1,8 @@
 <view class="profile-page">
   <view class="user-row">
-    <image class="avatar" src="/assets/images/default_avatar.png" mode="aspectFill" />
+    <view class="avatar-wrap">
+      <image class="avatar" src="/assets/images/default_avatar.png" mode="aspectFill" />
+    </view>
     <view class="user-meta">
       <view class="line1">
         <text class="nick">{{ nickName }}</text>

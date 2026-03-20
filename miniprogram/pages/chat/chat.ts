@@ -25,6 +25,9 @@ type ChatPageThis = WechatMiniprogram.Page.Instance<
 
 Page({
   data: {
+    /** 与 vue3-src/views/ChatPage.vue defaultWelcomeWords 一致，idle 态固定展示 */
+    defaultWelcomeMessage:
+      '在这里，你的每一份心事都将被温柔倾听，每一份困扰都能被悉心疏解。点击「聊愈」，选择你的专属 AI 伙伴吧~',
     chatMode: 'idle' as 'idle' | 'text',
     messages: [] as ChatMessageView[],
     inputValue: '',

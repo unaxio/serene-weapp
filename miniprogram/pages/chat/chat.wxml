@@ -74,22 +74,17 @@
   </view>
 
   <view class="content idle" wx:if="{{ chatMode === 'idle' }}">
-    <view class="portrait-wrap">
-      <image class="portrait" src="/assets/images/portrait.png" mode="aspectFit" />
-    </view>
-    <scroll-view scroll-y class="msg-scroll idle-scroll">
-      <view
-        wx:for="{{ messages }}"
-        wx:for-index="idx"
-        wx:key="idx"
-        class="bubble-wrap"
-      >
-        <view class="bubble bubble--ai"><text>{{ item.content }}</text></view>
+    <view class="idle-column">
+      <view class="portrait-wrap portrait-wrap--idle">
+        <image class="portrait" src="/assets/images/portrait.png" mode="aspectFit" />
       </view>
-    </scroll-view>
-    <button class="start-btn" bindtap="onStartChat">
-      <image class="start-img" src="/assets/images/main_btn_text.png" mode="widthFix" />
-    </button>
+      <view class="idle-welcome-glass">
+        <text class="idle-welcome-text">{{ defaultWelcomeMessage }}</text>
+      </view>
+      <view class="idle-start-wrap" bindtap="onStartChat" hover-class="idle-start-wrap--hover" hover-stay-time="100">
+        <image class="start-img" src="/assets/images/main_btn_text.png" mode="aspectFit" />
+      </view>
+    </view>
   </view>
 
   <view class="footer" wx:if="{{ chatMode === 'text' }}">

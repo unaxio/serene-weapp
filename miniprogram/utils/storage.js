@@ -1,0 +1,55 @@
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.clearAuthStorage = exports.removeUserId = exports.setUserId = exports.getUserId = exports.removeToken = exports.setToken = exports.getToken = void 0;
+const storage_keys_1 = require("../constants/storage-keys");
+function getToken() {
+    try {
+        const v = wx.getStorageSync(storage_keys_1.STORAGE_TOKEN);
+        return typeof v === 'string' ? v : '';
+    }
+    catch (_a) {
+        return '';
+    }
+}
+exports.getToken = getToken;
+function setToken(token) {
+    wx.setStorageSync(storage_keys_1.STORAGE_TOKEN, token);
+}
+exports.setToken = setToken;
+function removeToken() {
+    try {
+        wx.removeStorageSync(storage_keys_1.STORAGE_TOKEN);
+    }
+    catch (_a) {
+        /* ignore */
+    }
+}
+exports.removeToken = removeToken;
+function getUserId() {
+    try {
+        const v = wx.getStorageSync(storage_keys_1.STORAGE_USER_ID);
+        return typeof v === 'string' ? v : '';
+    }
+    catch (_a) {
+        return '';
+    }
+}
+exports.getUserId = getUserId;
+function setUserId(id) {
+    wx.setStorageSync(storage_keys_1.STORAGE_USER_ID, id);
+}
+exports.setUserId = setUserId;
+function removeUserId() {
+    try {
+        wx.removeStorageSync(storage_keys_1.STORAGE_USER_ID);
+    }
+    catch (_a) {
+        /* ignore */
+    }
+}
+exports.removeUserId = removeUserId;
+function clearAuthStorage() {
+    removeToken();
+    removeUserId();
+}
+exports.clearAuthStorage = clearAuthStorage;

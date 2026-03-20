@@ -7,7 +7,6 @@ type PageExt = { innerAudio?: WechatMiniprogram.InnerAudioContext }
 type Detail = {
   title?: string
   description?: string
-  coverUrl?: string
   coverPath?: string
   mediaUrl?: string
   mediaPath?: string
@@ -48,8 +47,7 @@ Page({
       const res = raw as { data?: Detail } & Detail
       const d = res.data || res
       let cover = ''
-      if (d.coverUrl) cover = d.coverUrl.startsWith('http') ? d.coverUrl : getImageUrl(d.coverUrl)
-      else if (d.coverPath) cover = getImageUrl(d.coverPath)
+      if (d.coverPath) cover = getImageUrl(d.coverPath)
       let audioUrl = ''
       if (d.mediaUrl) audioUrl = d.mediaUrl.startsWith('http') ? d.mediaUrl : getMediaUrl(d.mediaUrl)
       else if (d.mediaPath) audioUrl = getMediaUrl(d.mediaPath)

@@ -2,7 +2,7 @@
 export const USE_DEV_API = true
 
 export const API_BASE_URL = USE_DEV_API
-  ? 'http://localhost:8080/api'
+  ? 'http://localhost:8000/api'
   : 'https://serene.org.cn/api'
 
 /** Relax 等媒体资源 CDN 根（与业务返回的完整 URL 可并存） */
