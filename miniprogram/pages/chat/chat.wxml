@@ -1,4 +1,7 @@
-<view class="chat-page" style="background-image: url('/assets/images/page_bg.jpg');">
+<!-- 真机 WXSS background-image 本地路径常不生效，用 image 全屏垫底 -->
+<view class="chat-page">
+  <image class="chat-page-bg" src="/assets/images/page_bg.jpg" mode="aspectFill" />
+  <view class="chat-page-inner">
   <view class="header" wx:if="{{ chatMode === 'text' }}">
     <view class="back-row">
       <view class="back-button-wrap">
@@ -136,5 +139,6 @@
         <text class="send-glyph">➤</text>
       </view>
     </view>
+  </view>
   </view>
 </view>
