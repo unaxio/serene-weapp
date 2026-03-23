@@ -2,14 +2,48 @@ import { getResourceDetail } from '../../api/resource'
 import { getImageUrl, getMediaUrl } from '../../utils/resource'
 import { ensureSessionOnShow } from '../../utils/auth-guard'
 
-type PageExt = { innerAudio?: WechatMiniprogram.InnerAudioContext }
+function formatTime(seconds: number): string {
+  if (!Number.isFinite(seconds) || seconds < 0) return '00:00'
+  const s = Math.floor(seconds)
+  const mins = Math.floor(s / 60)
+  const secs = s % 60
+  return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`
+}
+
+/** 与右上角胶囊垂直居中对齐：padding-top = capsuleMidY - backBtnHalfHeight */
+function computeAppBarPaddingTopPx(backButtonRpx = 64): number {
+  try {
+    const sys =
+      typeof wx.getWindowInfo === 'function'
+        ? wx.getWindowInfo()
+        : wx.getSystemInfoSync()
+    const ww = sys.windowWidth || 375
+    const menu = wx.getMenuButtonBoundingClientRect()
+    const backPx = (backButtonRpx * ww) / 750
+    if (menu.height > 0) {
+      return Math.round(menu.top + menu.height / 2 - backPx / 2)
+    }
+    const sb = sys.statusBarHeight ?? 20
+    return Math.round(sb + 4)
+  } catch {
+    return 0
+  }
+}
 
 type Detail = {
   title?: string
   description?: string
   coverPath?: string
+  backgroundImagePath?: string
   mediaUrl?: string
   mediaPath?: string
+  mediaDuration?: number
+}
+
+type PageExt = {
+  innerAudio?: WechatMiniprogram.InnerAudioContext
+  _seekDragging?: boolean
+  _resourceId?: string
 }
 
 Page({
@@ -17,10 +51,14 @@ Page({
     loading: true,
     error: '',
     title: '',
-    description: '',
-    cover: '',
+    bgUrl: '',
     audioUrl: '',
     playing: false,
+    progress: 0,
+    currentTimeStr: '00:00',
+    totalTimeStr: '00:00',
+    totalDuration: 0,
+    appBarPadStyle: '',
   },
 
   onLoad(q: Record<string, string | undefined>) {
@@ -29,35 +67,90 @@ Page({
       this.setData({ loading: false, error: '缺少资源 ID' })
       return
     }
+    const ext = this as unknown as PageExt
+    ext._resourceId = id
+    ext._seekDragging = false
     ensureSessionOnShow().then((ok) => {
-      if (ok) this.load(id)
+      if (ok) void this.load(id)
     })
   },
 
+  alignAppBarWithCapsule() {
+    const pt = computeAppBarPaddingTopPx()
+    if (pt > 0) {
+      this.setData({ appBarPadStyle: `padding-top:${pt}px` })
+    }
+  },
+
+  onReady() {
+    this.alignAppBarWithCapsule()
+  },
+
+  onShow() {
+    this.alignAppBarWithCapsule()
+  },
+
   onUnload() {
+    this.destroyAudio()
+  },
+
+  destroyAudio() {
     const ext = this as unknown as PageExt
-    ext.innerAudio?.stop()
-    ext.innerAudio?.destroy()
+    try {
+      ext.innerAudio?.stop()
+      ext.innerAudio?.destroy()
+    } catch {
+      /* ignore */
+    }
     ext.innerAudio = undefined
   },
 
+  onBack() {
+    wx.navigateBack({ delta: 1 })
+  },
+
+  onRetry() {
+    const id = (this as unknown as PageExt)._resourceId
+    if (!id) return
+    this.setData({ loading: true, error: '' })
+    void this.load(id)
+  },
+
   async load(id: string) {
+    this.destroyAudio()
+    ;(this as unknown as PageExt)._seekDragging = false
     try {
       const raw = await getResourceDetail(id, { long: true })
       const res = raw as { data?: Detail } & Detail
       const d = res.data || res
-      let cover = ''
-      if (d.coverPath) cover = getImageUrl(d.coverPath)
+
+      let bgUrl = ''
+      if (d.backgroundImagePath) bgUrl = getImageUrl(d.backgroundImagePath)
+      else if (d.coverPath) bgUrl = getImageUrl(d.coverPath)
+
       let audioUrl = ''
       if (d.mediaUrl) audioUrl = d.mediaUrl.startsWith('http') ? d.mediaUrl : getMediaUrl(d.mediaUrl)
       else if (d.mediaPath) audioUrl = getMediaUrl(d.mediaPath)
+
+      const totalFromApi =
+        typeof d.mediaDuration === 'number' && d.mediaDuration > 0 ? d.mediaDuration : 0
+
       this.setData({
         loading: false,
+        error: '',
         title: d.title || '资源',
-        description: d.description || '',
-        cover,
+        bgUrl,
         audioUrl,
+        totalDuration: totalFromApi,
+        totalTimeStr: formatTime(totalFromApi),
+        progress: 0,
+        currentTimeStr: '00:00',
+        playing: false,
       })
+
+      if (audioUrl) {
+        this.initAudio(audioUrl, totalFromApi)
+      }
     } catch (e) {
       this.setData({
         loading: false,
@@ -66,23 +159,93 @@ Page({
     }
   },
 
-  toggleAudio() {
-    const url = this.data.audioUrl
-    if (!url) return
+  initAudio(url: string, fallbackDuration: number) {
+    this.destroyAudio()
     const ext = this as unknown as PageExt
-    if (!ext.innerAudio) {
-      const ctx = wx.createInnerAudioContext()
-      ctx.src = url
-      ctx.onEnded(() => this.setData({ playing: false }))
-      ext.innerAudio = ctx
-    }
-    const ctx = ext.innerAudio!
+    const ctx = wx.createInnerAudioContext()
+    ext.innerAudio = ctx
+    ctx.src = url
+
+    ctx.onCanplay(() => {
+      const dur = ctx.duration
+      if (dur && dur > 0) {
+        this.setData({ totalDuration: dur, totalTimeStr: formatTime(dur) })
+      } else if (fallbackDuration > 0) {
+        this.setData({
+          totalDuration: fallbackDuration,
+          totalTimeStr: formatTime(fallbackDuration),
+        })
+      }
+    })
+
+    ctx.onTimeUpdate(() => {
+      if ((this as unknown as PageExt)._seekDragging) return
+      const dur = this.data.totalDuration || ctx.duration || 0
+      if (dur <= 0) return
+      const t = ctx.currentTime
+      const p = Math.min(100, Math.max(0, (t / dur) * 100))
+      this.setData({
+        currentTimeStr: formatTime(t),
+        progress: p,
+      })
+    })
+
+    ctx.onPlay(() => this.setData({ playing: true }))
+    ctx.onPause(() => this.setData({ playing: false }))
+    ctx.onStop(() => this.setData({ playing: false }))
+    ctx.onEnded(() => {
+      this.setData({ playing: false, progress: 0, currentTimeStr: '00:00' })
+      try {
+        ctx.seek(0)
+      } catch {
+        /* ignore */
+      }
+    })
+
+    ctx.onError((err) => {
+      console.error('[relax-detail] audio', err)
+    })
+  },
+
+  toggleAudio() {
+    const ext = this as unknown as PageExt
+    const ctx = ext.innerAudio
+    if (!ctx) return
     if (this.data.playing) {
       ctx.pause()
-      this.setData({ playing: false })
     } else {
       ctx.play()
-      this.setData({ playing: true })
     }
+  },
+
+  onSliderChanging(e: WechatMiniprogram.SliderChange) {
+    const p = Number(e.detail.value)
+    ;(this as unknown as PageExt)._seekDragging = true
+    const dur = this.data.totalDuration
+    const t = dur > 0 ? (p / 100) * dur : 0
+    this.setData({
+      progress: p,
+      currentTimeStr: formatTime(t),
+    })
+  },
+
+  onSliderChange(e: WechatMiniprogram.SliderChange) {
+    const p = Number(e.detail.value)
+    const dur = this.data.totalDuration
+    const t = dur > 0 ? (p / 100) * dur : 0
+    const ext = this as unknown as PageExt
+    const ctx = ext.innerAudio
+    if (ctx && dur > 0) {
+      try {
+        ctx.seek(t)
+      } catch {
+        /* ignore */
+      }
+    }
+    ext._seekDragging = false
+    this.setData({
+      progress: p,
+      currentTimeStr: formatTime(t),
+    })
   },
 })

@@ -3,15 +3,39 @@ import { userInfoStore } from '../../stores/userinfo'
 import { personaStore } from '../../stores/persona'
 import { rootTabStore } from '../../stores/rootTab'
 import { ensureSessionOnShow } from '../../utils/auth-guard'
-import { getDigitalPersonaList, getAgentPersonaList, getAgentPersonaById } from '../../api/persona'
+import { getAgentPersonaList, getAgentPersonaById } from '../../api/persona'
+import { getImageUrl } from '../../utils/resource'
+import { applyDefaultDigitalPersonaForChat } from '../../constants/default-digital-persona'
 import { onceAssessReport } from '../../api/chat'
 import { reportCheckinEvent } from '../../api/task'
 import { debugPrint, printError } from '../../utils/common'
-import type { DigitalPersona, AgentPersona } from '../../types/persona'
+import type { AgentPersona } from '../../types/persona'
+
+type AgentPersonaRow = AgentPersona & { _iconUrl?: string }
 import type { OnceAssessReportResponse } from '../../types/report'
 import type { ChatMessageView } from '../../services/chat-engine'
 
 const MODE = 'Chat'
+
+/** 与 vue3-src/views/ChatPage.vue dialogHeight 计算一致 */
+const DIALOG_DIGITAL_RESERVE_PX = 294
+const DIALOG_BOTTOM_SPACING_PX = 20
+const DIALOG_EXTRA_SPACING_PX = 40
+/** 与 ChatDialog.vue .expanded-content 默认 280px 一致，避免消息少时框体缩成一条气泡高 */
+const DIALOG_MIN_PX = 280
+
+function computeDialogHeightPx(middleSectionHeight: number, windowHeight: number): number {
+  const wh = Number.isFinite(windowHeight) && windowHeight > 0 ? windowHeight : 667
+  const fallback = Math.max(DIALOG_MIN_PX, Math.round(wh * 0.52))
+  if (!Number.isFinite(middleSectionHeight) || middleSectionHeight <= 0) return fallback
+  const byHuman =
+    middleSectionHeight -
+    DIALOG_DIGITAL_RESERVE_PX -
+    DIALOG_BOTTOM_SPACING_PX -
+    DIALOG_EXTRA_SPACING_PX
+  const byPct = middleSectionHeight * 0.7
+  return Math.max(DIALOG_MIN_PX, Math.round(Math.max(byHuman, byPct)))
+}
 
 type ChatPageThis = WechatMiniprogram.Page.Instance<
   WechatMiniprogram.IAnyObject,
@@ -21,6 +45,8 @@ type ChatPageThis = WechatMiniprogram.Page.Instance<
   durationTimer: ReturnType<typeof setInterval> | null
   timerStartMs: number
   hasReportedChatDuration: boolean
+  _layoutTimer?: ReturnType<typeof setTimeout> | null
+  _winResizeHandler?: () => void
 }
 
 Page({
@@ -32,27 +58,45 @@ Page({
     messages: [] as ChatMessageView[],
     inputValue: '',
     userId: '',
-    showDigitalModal: false,
     showAgentModal: false,
-    digitalList: [] as DigitalPersona[],
-    agentList: [] as AgentPersona[],
-    digitalSelected: '',
-    digitalPickName: '',
-    digitalPickPhoto: '',
+    agentList: [] as AgentPersonaRow[],
+    agentListLoading: false,
+    agentListError: '',
     agentSelected: '',
     isGeneratingReport: false,
     showReportModal: false,
     reportPayload: null as OnceAssessReportResponse | null,
     canGenerateReport: false,
     scrollIntoView: '',
+    canSend: false,
+    dialogHeightPx: 280,
+    digitalPortraitUrl: '/assets/images/portrait.png',
+  },
+
+  syncDigitalPortraitUrl() {
+    const photo = personaStore.getSelectionByMode(MODE).digitalPersonaPhoto
+    this.setData({
+      digitalPortraitUrl: photo ? getImageUrl(photo) : '/assets/images/portrait.png',
+    })
   },
 
   onLoad() {
-    personaStore.initializeMode(MODE)
-    ;(this as unknown as ChatPageThis).engine = new ChatEngine(() => this.flushMessages())
-    ;(this as unknown as ChatPageThis).durationTimer = null
-    ;(this as unknown as ChatPageThis).timerStartMs = 0
-    ;(this as unknown as ChatPageThis).hasReportedChatDuration = false
+    applyDefaultDigitalPersonaForChat()
+    this.syncDigitalPortraitUrl()
+    const self = this as unknown as ChatPageThis
+    self.engine = new ChatEngine(() => this.flushMessages())
+    self.durationTimer = null
+    self.timerStartMs = 0
+    self.hasReportedChatDuration = false
+    self._layoutTimer = null
+    self._winResizeHandler = () => {
+      this.scheduleUpdateTextLayout()
+    }
+    wx.onWindowResize(self._winResizeHandler)
+  },
+
+  onReady() {
+    this.scheduleUpdateTextLayout()
   },
 
   onShow() {
@@ -60,17 +104,50 @@ Page({
       if (!ok) return
       const uid = userInfoStore.userInfo?.id || ''
       this.setData({ userId: uid })
-      const hasDigital = !!personaStore.getSelectionByMode(MODE).digitalPersonaId
-      this.setData({ showDigitalModal: !hasDigital })
-      if (!hasDigital) {
-        this.loadDigitalList()
+      if (this.data.chatMode === 'text') {
+        this.scheduleUpdateTextLayout()
+        setTimeout(() => this.scheduleUpdateTextLayout(), 200)
       }
     })
   },
 
   onUnload() {
-    ;(this as unknown as ChatPageThis).engine?.cleanup()
+    const self = this as unknown as ChatPageThis
+    if (self._layoutTimer) {
+      clearTimeout(self._layoutTimer)
+      self._layoutTimer = null
+    }
+    if (self._winResizeHandler) {
+      wx.offWindowResize(self._winResizeHandler)
+      self._winResizeHandler = undefined
+    }
+    self.engine?.cleanup()
     this.clearDurationTimer()
+  },
+
+  scheduleUpdateTextLayout() {
+    const self = this as unknown as ChatPageThis
+    if (self._layoutTimer) clearTimeout(self._layoutTimer)
+    self._layoutTimer = setTimeout(() => {
+      self._layoutTimer = null
+      this.updateTextLayout()
+    }, 48)
+  },
+
+  updateTextLayout() {
+    if (this.data.chatMode !== 'text') return
+    const win = typeof wx.getWindowInfo === 'function' ? wx.getWindowInfo() : wx.getSystemInfoSync()
+    const windowHeight = win.windowHeight ?? 667
+    wx.createSelectorQuery()
+      .select('.middle-section--text')
+      .boundingClientRect((rect) => {
+        const mh = rect && typeof rect.height === 'number' && rect.height > 0 ? rect.height : 0
+        const h = computeDialogHeightPx(mh, windowHeight)
+        if (h !== this.data.dialogHeightPx) {
+          this.setData({ dialogHeightPx: h })
+        }
+      })
+      .exec()
   },
 
   flushMessages() {
@@ -87,42 +164,40 @@ Page({
     return valid.length >= 2
   },
 
-  async loadDigitalList() {
-    try {
-      const res = await getDigitalPersonaList()
-      const list = (res && (res as { data?: DigitalPersona[] }).data) || []
-      this.setData({ digitalList: list })
-    } catch (e) {
-      printError('[chat] digital list', e)
-      wx.showToast({ title: '加载形象失败', icon: 'none' })
-    }
+  onSheetTouchMove() {
+    /* 阻止蒙层滑动穿透底层页面 */
   },
 
   async loadAgentList() {
+    this.setData({ agentListLoading: true, agentListError: '' })
     try {
       const res = await getAgentPersonaList('Chat')
-      const list = (res && (res as { data?: AgentPersona[] }).data) || []
-      this.setData({ agentList: list })
+      const raw = (res && (res as { data?: AgentPersona[] }).data) || []
+      const list: AgentPersonaRow[] = raw.map((p) => ({
+        ...p,
+        _iconUrl: p.icon ? getImageUrl(p.icon) : '',
+      }))
+      let sel = personaStore.getAgentPersonaId(MODE) || ''
+      if (sel && !list.some((x) => x.id === sel)) sel = ''
+      if (!sel && list.length > 0) sel = list[0].id
+      this.setData({
+        agentList: list,
+        agentSelected: sel,
+        agentListLoading: false,
+        agentListError: '',
+      })
     } catch (e) {
       printError('[chat] agent list', e)
-      wx.showToast({ title: '加载风格失败', icon: 'none' })
+      this.setData({
+        agentList: [],
+        agentListLoading: false,
+        agentListError: '加载失败，请重试',
+      })
     }
   },
 
-  onPickDigital(e: WechatMiniprogram.TouchEvent) {
-    const d = e.currentTarget.dataset as { id?: string; name?: string; photo?: string }
-    this.setData({
-      digitalSelected: d.id || '',
-      digitalPickName: d.name || '',
-      digitalPickPhoto: d.photo || '',
-    })
-  },
-
-  onConfirmDigital() {
-    const { digitalSelected, digitalPickName, digitalPickPhoto } = this.data
-    if (!digitalSelected) return
-    personaStore.setDigitalPersona(MODE, digitalSelected, digitalPickName || null, digitalPickPhoto || null)
-    this.setData({ showDigitalModal: false })
+  onRetryAgentList() {
+    void this.loadAgentList()
   },
 
   onPickAgent(e: WechatMiniprogram.TouchEvent) {
@@ -143,24 +218,15 @@ Page({
   },
 
   async onStartChat() {
-    if (!personaStore.getSelectionByMode(MODE).digitalPersonaId) {
-      wx.showToast({ title: '请先选择数字人形象', icon: 'none' })
-      this.setData({ showDigitalModal: true })
-      await this.loadDigitalList()
-      return
-    }
-    const agentId = personaStore.getAgentPersonaId(MODE)
-    if (agentId) {
-      await this.enterChatText()
-      return
-    }
+    applyDefaultDigitalPersonaForChat()
+    this.syncDigitalPortraitUrl()
     this.setData({ showAgentModal: true, agentSelected: '' })
     await this.loadAgentList()
   },
 
   async enterChatText() {
     rootTabStore.hideTabs()
-    this.setData({ chatMode: 'text' })
+    this.setData({ chatMode: 'text', inputValue: '', canSend: false })
     const uid = userInfoStore.userInfo?.id || ''
     this.setData({ userId: uid })
     const self = this as unknown as ChatPageThis
@@ -176,6 +242,9 @@ Page({
     }, 3000)
     self.engine?.resetConversation()
     await this.addWelcomeMessage()
+    this.scheduleUpdateTextLayout()
+    setTimeout(() => this.scheduleUpdateTextLayout(), 120)
+    setTimeout(() => this.scheduleUpdateTextLayout(), 360)
   },
 
   clearDurationTimer() {
@@ -206,7 +275,11 @@ Page({
   },
 
   onInput(e: WechatMiniprogram.Input) {
-    this.setData({ inputValue: e.detail.value })
+    const v = e.detail.value
+    this.setData({
+      inputValue: v,
+      canSend: v.trim().length > 0,
+    })
   },
 
   async onSend() {
@@ -214,6 +287,7 @@ Page({
   },
 
   async onSendTap() {
+    if (!this.data.canSend) return
     await this.sendText(this.data.inputValue)
   },
 
@@ -226,7 +300,7 @@ Page({
       wx.showToast({ title: '用户未登录', icon: 'none' })
       return
     }
-    this.setData({ inputValue: '' })
+    this.setData({ inputValue: '', canSend: false })
     eng.addUserMessage(t)
     this.flushMessages()
     const agentPersonaId = personaStore.getAgentPersonaId(MODE) || undefined
@@ -304,6 +378,8 @@ Page({
       chatMode: 'idle',
       messages: [],
       canGenerateReport: false,
+      inputValue: '',
+      canSend: false,
     })
   },
 
@@ -317,6 +393,8 @@ Page({
       chatMode: 'idle',
       messages: [],
       canGenerateReport: false,
+      inputValue: '',
+      canSend: false,
     })
   },
 })

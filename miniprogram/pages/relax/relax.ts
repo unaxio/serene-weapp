@@ -12,7 +12,16 @@ type Resource = {
   title?: string
   tagLevel2Id?: string
   coverPath?: string
+  mediaDuration?: number
   _cover?: string
+  _durationText?: string
+}
+
+function durationLabel(r: Resource): string {
+  if (r.mediaDuration != null && r.mediaDuration > 0) {
+    return `${Math.ceil(r.mediaDuration / 60)}分钟`
+  }
+  return '未知'
 }
 
 Page({
@@ -53,6 +62,7 @@ Page({
       const allResources = items.map((r) => ({
         ...r,
         _cover: this.coverOf(r),
+        _durationText: durationLabel(r),
       }))
       this.setData({ tag1List, allResources, isLoading: false }, () => this.recompute())
     } catch (e) {
@@ -78,7 +88,11 @@ Page({
         filtered = allResources.filter((r) => r.tagLevel2Id === selectedTag2Id)
       }
     }
-    filtered = filtered.map((r) => ({ ...r, _cover: this.coverOf(r) }))
+    filtered = filtered.map((r) => ({
+      ...r,
+      _cover: this.coverOf(r),
+      _durationText: durationLabel(r),
+    }))
     this.setData({ currentTag2List, filteredResources: filtered })
   },
 

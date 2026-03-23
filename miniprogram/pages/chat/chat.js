@@ -9,7 +9,22 @@ const persona_2 = require("../../api/persona");
 const chat_1 = require("../../api/chat");
 const task_1 = require("../../api/task");
 const common_1 = require("../../utils/common");
+const resource_1 = require("../../utils/resource");
+const default_digital_persona_1 = require("../../constants/default-digital-persona");
 const MODE = 'Chat';
+const DIALOG_DIGITAL_RESERVE_PX = 294;
+const DIALOG_BOTTOM_SPACING_PX = 20;
+const DIALOG_EXTRA_SPACING_PX = 40;
+const DIALOG_MIN_PX = 280;
+function computeDialogHeightPx(middleSectionHeight, windowHeight) {
+    const wh = Number.isFinite(windowHeight) && windowHeight > 0 ? windowHeight : 667;
+    const fallback = Math.max(DIALOG_MIN_PX, Math.round(wh * 0.52));
+    if (!Number.isFinite(middleSectionHeight) || middleSectionHeight <= 0)
+        return fallback;
+    const byHuman = middleSectionHeight - DIALOG_DIGITAL_RESERVE_PX - DIALOG_BOTTOM_SPACING_PX - DIALOG_EXTRA_SPACING_PX;
+    const byPct = middleSectionHeight * 0.7;
+    return Math.max(DIALOG_MIN_PX, Math.round(Math.max(byHuman, byPct)));
+}
 Page({
     data: {
         defaultWelcomeMessage: '在这里，你的每一份心事都将被温柔倾听，每一份困扰都能被悉心疏解。点击「聊愈」，选择你的专属 AI 伙伴吧~',
@@ -17,26 +32,41 @@ Page({
         messages: [],
         inputValue: '',
         userId: '',
-        showDigitalModal: false,
         showAgentModal: false,
-        digitalList: [],
         agentList: [],
-        digitalSelected: '',
-        digitalPickName: '',
-        digitalPickPhoto: '',
+        agentListLoading: false,
+        agentListError: '',
         agentSelected: '',
         isGeneratingReport: false,
         showReportModal: false,
         reportPayload: null,
         canGenerateReport: false,
         scrollIntoView: '',
+        canSend: false,
+        dialogHeightPx: 280,
+        digitalPortraitUrl: '/assets/images/portrait.png',
+    },
+    syncDigitalPortraitUrl() {
+        const photo = persona_1.personaStore.getSelectionByMode(MODE).digitalPersonaPhoto;
+        this.setData({
+            digitalPortraitUrl: photo ? (0, resource_1.getImageUrl)(photo) : '/assets/images/portrait.png',
+        });
     },
     onLoad() {
-        persona_1.personaStore.initializeMode(MODE);
+        (0, default_digital_persona_1.applyDefaultDigitalPersonaForChat)();
+        this.syncDigitalPortraitUrl();
         this.engine = new chat_engine_1.ChatEngine(() => this.flushMessages());
         this.durationTimer = null;
         this.timerStartMs = 0;
         this.hasReportedChatDuration = false;
+        this._layoutTimer = null;
+        this._winResizeHandler = () => {
+            this.scheduleUpdateTextLayout();
+        };
+        wx.onWindowResize(this._winResizeHandler);
+    },
+    onReady() {
+        this.scheduleUpdateTextLayout();
     },
     onShow() {
         (0, auth_guard_1.ensureSessionOnShow)().then((ok) => {
@@ -45,18 +75,49 @@ Page({
                 return;
             const uid = ((_a = userinfo_1.userInfoStore.userInfo) === null || _a === void 0 ? void 0 : _a.id) || '';
             this.setData({ userId: uid });
-            const hasDigital = !!persona_1.personaStore.getSelectionByMode(MODE).digitalPersonaId;
-            this.setData({ showDigitalModal: !hasDigital });
-            if (!hasDigital) {
-                this.loadDigitalList();
+            if (this.data.chatMode === 'text') {
+                this.scheduleUpdateTextLayout();
+                setTimeout(() => this.scheduleUpdateTextLayout(), 200);
             }
         });
     },
     onUnload() {
         var _a;
+        if (this._layoutTimer) {
+            clearTimeout(this._layoutTimer);
+            this._layoutTimer = null;
+        }
+        if (this._winResizeHandler) {
+            wx.offWindowResize(this._winResizeHandler);
+            this._winResizeHandler = undefined;
+        }
         ;
         (_a = this.engine) === null || _a === void 0 ? void 0 : _a.cleanup();
         this.clearDurationTimer();
+    },
+    scheduleUpdateTextLayout() {
+        if (this._layoutTimer)
+            clearTimeout(this._layoutTimer);
+        this._layoutTimer = setTimeout(() => {
+            this._layoutTimer = null;
+            this.updateTextLayout();
+        }, 48);
+    },
+    updateTextLayout() {
+        if (this.data.chatMode !== 'text')
+            return;
+        const win = typeof wx.getWindowInfo === 'function' ? wx.getWindowInfo() : wx.getSystemInfoSync();
+        const windowHeight = win.windowHeight ?? 667;
+        wx.createSelectorQuery()
+            .select('.middle-section--text')
+            .boundingClientRect((rect) => {
+            const mh = rect && typeof rect.height === 'number' && rect.height > 0 ? rect.height : 0;
+            const h = computeDialogHeightPx(mh, windowHeight);
+            if (h !== this.data.dialogHeightPx) {
+                this.setData({ dialogHeightPx: h });
+            }
+        })
+            .exec();
     },
     flushMessages() {
         const eng = this.engine;
@@ -71,42 +132,36 @@ Page({
         const valid = messages.filter((m) => !m.isPending);
         return valid.length >= 2;
     },
-    async loadDigitalList() {
-        try {
-            const res = await (0, persona_2.getDigitalPersonaList)();
-            const list = (res && res.data) || [];
-            this.setData({ digitalList: list });
-        }
-        catch (e) {
-            (0, common_1.printError)('[chat] digital list', e);
-            wx.showToast({ title: '加载形象失败', icon: 'none' });
-        }
-    },
+    onSheetTouchMove() { },
     async loadAgentList() {
+        this.setData({ agentListLoading: true, agentListError: '' });
         try {
             const res = await (0, persona_2.getAgentPersonaList)('Chat');
-            const list = (res && res.data) || [];
-            this.setData({ agentList: list });
+            const raw = (res && res.data) || [];
+            const list = raw.map((p) => (Object.assign(Object.assign({}, p), { _iconUrl: p.icon ? (0, resource_1.getImageUrl)(p.icon) : '' })));
+            let sel = persona_1.personaStore.getAgentPersonaId(MODE) || '';
+            if (sel && !list.some((x) => x.id === sel))
+                sel = '';
+            if (!sel && list.length > 0)
+                sel = list[0].id;
+            this.setData({
+                agentList: list,
+                agentSelected: sel,
+                agentListLoading: false,
+                agentListError: '',
+            });
         }
         catch (e) {
             (0, common_1.printError)('[chat] agent list', e);
-            wx.showToast({ title: '加载风格失败', icon: 'none' });
+            this.setData({
+                agentList: [],
+                agentListLoading: false,
+                agentListError: '加载失败，请重试',
+            });
         }
     },
-    onPickDigital(e) {
-        const d = e.currentTarget.dataset;
-        this.setData({
-            digitalSelected: d.id || '',
-            digitalPickName: d.name || '',
-            digitalPickPhoto: d.photo || '',
-        });
-    },
-    onConfirmDigital() {
-        const { digitalSelected, digitalPickName, digitalPickPhoto } = this.data;
-        if (!digitalSelected)
-            return;
-        persona_1.personaStore.setDigitalPersona(MODE, digitalSelected, digitalPickName || null, digitalPickPhoto || null);
-        this.setData({ showDigitalModal: false });
+    onRetryAgentList() {
+        void this.loadAgentList();
     },
     onPickAgent(e) {
         const d = e.currentTarget.dataset;
@@ -124,24 +179,15 @@ Page({
         await this.enterChatText();
     },
     async onStartChat() {
-        if (!persona_1.personaStore.getSelectionByMode(MODE).digitalPersonaId) {
-            wx.showToast({ title: '请先选择数字人形象', icon: 'none' });
-            this.setData({ showDigitalModal: true });
-            await this.loadDigitalList();
-            return;
-        }
-        const agentId = persona_1.personaStore.getAgentPersonaId(MODE);
-        if (agentId) {
-            await this.enterChatText();
-            return;
-        }
+        (0, default_digital_persona_1.applyDefaultDigitalPersonaForChat)();
+        this.syncDigitalPortraitUrl();
         this.setData({ showAgentModal: true, agentSelected: '' });
         await this.loadAgentList();
     },
     async enterChatText() {
         var _a, _b;
         rootTab_1.rootTabStore.hideTabs();
-        this.setData({ chatMode: 'text' });
+        this.setData({ chatMode: 'text', inputValue: '', canSend: false });
         const uid = ((_a = userinfo_1.userInfoStore.userInfo) === null || _a === void 0 ? void 0 : _a.id) || '';
         this.setData({ userId: uid });
         const self = this;
@@ -157,6 +203,9 @@ Page({
         }, 3000);
         (_b = self.engine) === null || _b === void 0 ? void 0 : _b.resetConversation();
         await this.addWelcomeMessage();
+        this.scheduleUpdateTextLayout();
+        setTimeout(() => this.scheduleUpdateTextLayout(), 120);
+        setTimeout(() => this.scheduleUpdateTextLayout(), 360);
     },
     clearDurationTimer() {
         const self = this;
@@ -189,12 +238,18 @@ Page({
         }
     },
     onInput(e) {
-        this.setData({ inputValue: e.detail.value });
+        const v = e.detail.value;
+        this.setData({
+            inputValue: v,
+            canSend: v.trim().length > 0,
+        });
     },
     async onSend() {
         await this.sendText(this.data.inputValue);
     },
     async onSendTap() {
+        if (!this.data.canSend)
+            return;
         await this.sendText(this.data.inputValue);
     },
     async sendText(text) {
@@ -207,7 +262,7 @@ Page({
             wx.showToast({ title: '用户未登录', icon: 'none' });
             return;
         }
-        this.setData({ inputValue: '' });
+        this.setData({ inputValue: '', canSend: false });
         eng.addUserMessage(t);
         this.flushMessages();
         const agentPersonaId = persona_1.personaStore.getAgentPersonaId(MODE) || undefined;
@@ -288,6 +343,8 @@ Page({
             chatMode: 'idle',
             messages: [],
             canGenerateReport: false,
+            inputValue: '',
+            canSend: false,
         });
     },
     resetIdle() {
@@ -300,6 +357,8 @@ Page({
             chatMode: 'idle',
             messages: [],
             canGenerateReport: false,
+            inputValue: '',
+            canSend: false,
         });
     },
 });

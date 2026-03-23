@@ -15,6 +15,8 @@ export interface AgentPersona {
   name?: string
   description?: string
   welcomeMessage?: string
+  /** 静态资源路径，与 Web 端一致 */
+  icon?: string
 }
 
 export interface AgentPersonaResponse {

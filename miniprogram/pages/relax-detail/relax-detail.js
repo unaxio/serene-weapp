@@ -3,15 +3,43 @@ Object.defineProperty(exports, "__esModule", { value: true });
 const resource_1 = require("../../api/resource");
 const resource_2 = require("../../utils/resource");
 const auth_guard_1 = require("../../utils/auth-guard");
+function formatTime(seconds) {
+    if (!Number.isFinite(seconds) || seconds < 0)
+        return '00:00';
+    const s = Math.floor(seconds);
+    const mins = Math.floor(s / 60);
+    const secs = s % 60;
+    return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+}
+function computeAppBarPaddingTopPx(backButtonRpx = 64) {
+    try {
+        const sys = typeof wx.getWindowInfo === 'function' ? wx.getWindowInfo() : wx.getSystemInfoSync();
+        const ww = sys.windowWidth || 375;
+        const menu = wx.getMenuButtonBoundingClientRect();
+        const backPx = (backButtonRpx * ww) / 750;
+        if (menu.height > 0) {
+            return Math.round(menu.top + menu.height / 2 - backPx / 2);
+        }
+        const sb = sys.statusBarHeight ?? 20;
+        return Math.round(sb + 4);
+    }
+    catch (_a) {
+        return 0;
+    }
+}
 Page({
     data: {
         loading: true,
         error: '',
         title: '',
-        description: '',
-        cover: '',
+        bgUrl: '',
         audioUrl: '',
         playing: false,
+        progress: 0,
+        currentTimeStr: '00:00',
+        totalTimeStr: '00:00',
+        totalDuration: 0,
+        appBarPadStyle: '',
     },
     onLoad(q) {
         const id = q.id;
@@ -19,38 +47,80 @@ Page({
             this.setData({ loading: false, error: '缺少资源 ID' });
             return;
         }
+        this._resourceId = id;
+        this._seekDragging = false;
         (0, auth_guard_1.ensureSessionOnShow)().then((ok) => {
             if (ok)
-                this.load(id);
+                void this.load(id);
         });
     },
+    alignAppBarWithCapsule() {
+        const pt = computeAppBarPaddingTopPx();
+        if (pt > 0) {
+            this.setData({ appBarPadStyle: `padding-top:${pt}px` });
+        }
+    },
+    onReady() {
+        this.alignAppBarWithCapsule();
+    },
+    onShow() {
+        this.alignAppBarWithCapsule();
+    },
     onUnload() {
-        var _a, _b;
-        const ext = this;
-        (_a = ext.innerAudio) === null || _a === void 0 ? void 0 : _a.stop();
-        (_b = ext.innerAudio) === null || _b === void 0 ? void 0 : _b.destroy();
-        ext.innerAudio = undefined;
+        this.destroyAudio();
+    },
+    destroyAudio() {
+        try {
+            var _a;
+            (_a = this.innerAudio) === null || _a === void 0 ? void 0 : _a.stop();
+            this.innerAudio === null || this.innerAudio === void 0 ? void 0 : this.innerAudio.destroy();
+        }
+        catch (_b) { }
+        this.innerAudio = undefined;
+    },
+    onBack() {
+        wx.navigateBack({ delta: 1 });
+    },
+    onRetry() {
+        const id = this._resourceId;
+        if (!id)
+            return;
+        this.setData({ loading: true, error: '' });
+        void this.load(id);
     },
     async load(id) {
+        this.destroyAudio();
+        this._seekDragging = false;
         try {
             const raw = await (0, resource_1.getResourceDetail)(id, { long: true });
             const res = raw;
             const d = res.data || res;
-            let cover = '';
-            if (d.coverPath)
-                cover = (0, resource_2.getImageUrl)(d.coverPath);
+            let bgUrl = '';
+            if (d.backgroundImagePath)
+                bgUrl = (0, resource_2.getImageUrl)(d.backgroundImagePath);
+            else if (d.coverPath)
+                bgUrl = (0, resource_2.getImageUrl)(d.coverPath);
             let audioUrl = '';
             if (d.mediaUrl)
                 audioUrl = d.mediaUrl.startsWith('http') ? d.mediaUrl : (0, resource_2.getMediaUrl)(d.mediaUrl);
             else if (d.mediaPath)
                 audioUrl = (0, resource_2.getMediaUrl)(d.mediaPath);
+            const totalFromApi = typeof d.mediaDuration === 'number' && d.mediaDuration > 0 ? d.mediaDuration : 0;
             this.setData({
                 loading: false,
+                error: '',
                 title: d.title || '资源',
-                description: d.description || '',
-                cover,
+                bgUrl,
                 audioUrl,
+                totalDuration: totalFromApi,
+                totalTimeStr: formatTime(totalFromApi),
+                progress: 0,
+                currentTimeStr: '00:00',
+                playing: false,
             });
+            if (audioUrl) {
+                this.initAudio(audioUrl, totalFromApi);
+            }
         }
         catch (e) {
             this.setData({
@@ -59,25 +129,86 @@ Page({
             });
         }
     },
+    initAudio(url, fallbackDuration) {
+        this.destroyAudio();
+        const ctx = wx.createInnerAudioContext();
+        this.innerAudio = ctx;
+        ctx.src = url;
+        ctx.onCanplay(() => {
+            const dur = ctx.duration;
+            if (dur && dur > 0) {
+                this.setData({ totalDuration: dur, totalTimeStr: formatTime(dur) });
+            }
+            else if (fallbackDuration > 0) {
+                this.setData({
+                    totalDuration: fallbackDuration,
+                    totalTimeStr: formatTime(fallbackDuration),
+                });
+            }
+        });
+        ctx.onTimeUpdate(() => {
+            if (this._seekDragging)
+                return;
+            const dur = this.data.totalDuration || ctx.duration || 0;
+            if (dur <= 0)
+                return;
+            const t = ctx.currentTime;
+            const p = Math.min(100, Math.max(0, (t / dur) * 100));
+            this.setData({
+                currentTimeStr: formatTime(t),
+                progress: p,
+            });
+        });
+        ctx.onPlay(() => this.setData({ playing: true }));
+        ctx.onPause(() => this.setData({ playing: false }));
+        ctx.onStop(() => this.setData({ playing: false }));
+        ctx.onEnded(() => {
+            this.setData({ playing: false, progress: 0, currentTimeStr: '00:00' });
+            try {
+                ctx.seek(0);
+            }
+            catch (_a) { }
+        });
+        ctx.onError((err) => {
+            console.error('[relax-detail] audio', err);
+        });
+    },
     toggleAudio() {
-        const url = this.data.audioUrl;
-        if (!url)
+        const ctx = this.innerAudio;
+        if (!ctx)
             return;
-        const ext = this;
-        if (!ext.innerAudio) {
-            const ctx = wx.createInnerAudioContext();
-            ctx.src = url;
-            ctx.onEnded(() => this.setData({ playing: false }));
-            ext.innerAudio = ctx;
-        }
-        const ctx = ext.innerAudio;
         if (this.data.playing) {
             ctx.pause();
-            this.setData({ playing: false });
         }
         else {
             ctx.play();
-            this.setData({ playing: true });
         }
+    },
+    onSliderChanging(e) {
+        const p = Number(e.detail.value);
+        this._seekDragging = true;
+        const dur = this.data.totalDuration;
+        const t = dur > 0 ? (p / 100) * dur : 0;
+        this.setData({
+            progress: p,
+            currentTimeStr: formatTime(t),
+        });
+    },
+    onSliderChange(e) {
+        const p = Number(e.detail.value);
+        const dur = this.data.totalDuration;
+        const t = dur > 0 ? (p / 100) * dur : 0;
+        const ctx = this.innerAudio;
+        if (ctx && dur > 0) {
+            try {
+                ctx.seek(t);
+            }
+            catch (_a) { }
+        }
+        this._seekDragging = false;
+        this.setData({
+            progress: p,
+            currentTimeStr: formatTime(t),
+        });
     },
 });

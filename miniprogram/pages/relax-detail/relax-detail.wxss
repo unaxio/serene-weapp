@@ -1,40 +1,224 @@
-.page {
-  min-height: 100vh;
-  padding: 32rpx;
-  background: #fff;
-}
+/* 对齐 vue3-src/components/AudioPlayer.vue，全屏沉浸 + 自定义返回（无系统导航栏） */
 
-.loading,
-.err {
-  padding: 48rpx;
-  text-align: center;
-  color: #86909c;
-}
-
-.title {
-  font-size: 40rpx;
-  font-weight: 600;
-  margin-bottom: 24rpx;
-  display: block;
-}
-
-.cover {
+.player-page {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
   width: 100%;
-  border-radius: 16rpx;
-  margin-bottom: 24rpx;
-}
-
-.play {
-  margin-bottom: 24rpx;
-  background: #6b73ff;
+  height: 100%;
+  background-color: #1a1a1a;
   color: #fff;
-  border: none;
-  border-radius: 16rpx;
-  padding: 20rpx 48rpx;
+  box-sizing: border-box;
+  overflow: hidden;
 }
 
-.desc {
+.bg-full {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 0;
+}
+
+/* 与 Vue background 上叠的 linear-gradient(rgba(0,0,0,0.1)) 一致 */
+.bg-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 1;
+  background: rgba(0, 0, 0, 0.1);
+  pointer-events: none;
+}
+
+.app-bar {
+  position: relative;
+  z-index: 2;
+  padding-left: 32rpx;
+  padding-right: 32rpx;
+  padding-bottom: 32rpx;
+  /* onReady 用胶囊位置覆盖 padding-top，未覆盖前作兜底 */
+  padding-top: calc(32rpx + env(safe-area-inset-top));
+  display: flex;
+  align-items: center;
+}
+
+.back-button {
+  width: 64rpx;
+  height: 64rpx;
+  border-radius: 50%;
+  background-color: #3a3a3c;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.back-button--hover {
+  background-color: #4a4a4c;
+}
+
+.back-chevron {
+  color: #fff;
+  font-size: 48rpx;
+  line-height: 1;
+  margin-top: -4rpx;
+  font-weight: 300;
+}
+
+.player-section {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  z-index: 2;
+  padding: 64rpx;
+  padding-bottom: calc(64rpx + env(safe-area-inset-bottom));
+  box-sizing: border-box;
+}
+
+.player-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 48rpx;
+  margin-bottom: 48rpx;
+}
+
+.player-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8rpx;
+}
+
+.player-title {
+  font-size: 48rpx;
+  font-weight: 700;
+  color: #fff;
+  line-height: 1.2;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
+.player-time {
   font-size: 28rpx;
-  color: #4e5969;
-  line-height: 1.6;
+  color: rgba(255, 255, 255, 0.6);
+  font-weight: 400;
+}
+
+.play-button {
+  width: 112rpx;
+  height: 112rpx;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background-color: rgba(255, 255, 255, 0.1);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.play-button--hover {
+  background-color: rgba(255, 255, 255, 0.2);
+}
+
+.play-glyph {
+  color: #fff;
+  font-size: 40rpx;
+  line-height: 1;
+  margin-left: 6rpx;
+}
+
+.play-glyph--pause {
+  margin-left: 0;
+  font-size: 36rpx;
+}
+
+.progress-wrap {
+  width: 100%;
+  padding: 8rpx 0;
+}
+
+.progress-slider {
+  width: 100%;
+  margin: 0;
+}
+
+.no-audio {
+  font-size: 28rpx;
+  color: rgba(255, 255, 255, 0.5);
+}
+
+/* Loading / Error */
+.state-full {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 48rpx;
+  box-sizing: border-box;
+}
+
+.state-full--dark {
+  background: #1a1a1a;
+}
+
+.loading-spinner {
+  width: 80rpx;
+  height: 80rpx;
+  border: 6rpx solid rgba(255, 255, 255, 0.25);
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: detail-spin 0.8s linear infinite;
+}
+
+@keyframes detail-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.state-err-msg {
+  font-size: 28rpx;
+  color: rgba(255, 255, 255, 0.75);
+  text-align: center;
+  margin-bottom: 32rpx;
+}
+
+.state-retry {
+  padding: 20rpx 56rpx;
+  background: #6962ff;
+  color: #fff;
+  border-radius: 12rpx;
+  font-size: 28rpx;
+  border: none;
+}
+
+.state-retry::after {
+  border: none;
+}
+
+.back-fab {
+  margin-top: 48rpx;
+  width: 64rpx;
+  height: 64rpx;
+  border-radius: 50%;
+  background: #3a3a3c;
+  color: #fff;
+  font-size: 48rpx;
+  line-height: 64rpx;
+  text-align: center;
 }

@@ -1,109 +1,344 @@
+page {
+  height: 100%;
+  overflow: hidden;
+  box-sizing: border-box;
+}
+
 .chat-page {
   display: flex;
   flex-direction: column;
-  min-height: 100vh;
+  height: 100%;
+  overflow: hidden;
   background-size: cover;
   background-position: center;
   box-sizing: border-box;
 }
 
+/* header 与 footer 之间：占满剩余高度，禁止把整页撑高 */
+.content-area--text {
+  flex: 1;
+  min-height: 0;
+  position: relative;
+  overflow: hidden;
+}
+
+/* 对齐 vue3-src/views/ChatPage.vue .middle-section.expanded：人像顶对齐，对话框 absolute 叠在上层 */
+.middle-section--text {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  overflow: hidden;
+}
+
+.digital-human-layer {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 1;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  pointer-events: none;
+}
+
+.portrait--text {
+  width: 400rpx;
+  height: 400rpx;
+  flex-shrink: 0;
+  margin-top: 0;
+}
+
+/* 与 Vue .ai-warning 一致：底栏提示条，对话框 bottom 留同等高度 */
+.ai-tip--overlay {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 2;
+  height: 60rpx;
+  line-height: 60rpx;
+  margin: 0;
+  text-align: center;
+  font-size: 24rpx;
+  color: #86909c;
+  pointer-events: none;
+}
+
+/* bottom: 60rpx ≈ Vue 30px，底部贴在提示条上方；高度由 JS 按 middle 区域 60%～70% 动态算 */
+.chat-dialog-outer {
+  position: absolute;
+  left: 40rpx;
+  right: 40rpx;
+  bottom: 60rpx;
+  z-index: 2;
+  box-sizing: border-box;
+  border: 1rpx solid rgba(255, 255, 255, 0.5);
+  border-radius: 32rpx;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.3);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  /* 兜底：避免未注入内联高度时随内容塌缩 */
+  min-height: 280px;
+}
+
+.chat-dialog-outer .msg-scroll {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 32rpx 40rpx;
+}
+
 .header {
-  padding: 24rpx 32rpx;
-  padding-top: calc(24rpx + env(safe-area-inset-top));
+  flex-shrink: 0;
+  padding: 32rpx 40rpx;
+  padding-top: calc(32rpx + env(safe-area-inset-top));
+  box-sizing: border-box;
 }
 
 .back-row {
   display: flex;
   align-items: center;
-  gap: 16rpx;
+  justify-content: flex-start;
+  width: 100%;
 }
 
+.back-button-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+/* 使用 view 而非 button，避免小程序 button 默认最小宽度/边框导致椭圆形 */
 .back-btn {
   width: 72rpx;
   height: 72rpx;
   border-radius: 50%;
   background: #fff;
-  border: none;
+  box-shadow: 0 4rpx 16rpx rgba(0, 0, 0, 0.1);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  box-sizing: border-box;
+}
+
+.back-btn--hover {
+  background: #f5f5f5;
+}
+
+.back-chevron {
   font-size: 48rpx;
-  line-height: 72rpx;
-  padding: 0;
-  box-shadow: 0 4rpx 16rpx rgba(0, 0, 0, 0.08);
+  line-height: 1;
+  color: rgba(0, 0, 0, 0.87);
+  font-weight: 300;
+  margin-top: -4rpx;
 }
 
 .back-hint {
-  font-size: 26rpx;
-  color: #4e5969;
+  position: absolute;
+  left: calc(72rpx + 20rpx);
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 28rpx;
+  font-weight: 600;
+  color: #6962ff;
+  white-space: nowrap;
+  pointer-events: none;
 }
 
-.modal-mask {
+/* 沟通风格底部弹层，参考 AgentPersonaSelectionModal.vue */
+.agent-sheet-root {
   position: fixed;
+  left: 0;
+  right: 0;
   top: 0;
+  bottom: 0;
+  z-index: 9000;
+  pointer-events: auto;
+}
+
+.agent-sheet-backdrop {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.5);
+}
+
+.agent-sheet-panel {
+  position: absolute;
   left: 0;
   right: 0;
   bottom: 0;
-  background: rgba(0, 0, 0, 0.45);
-  z-index: 9000;
+  max-height: 78vh;
+  background: #f8f7fc;
+  border-radius: 32rpx 32rpx 0 0;
+  padding-bottom: calc(24rpx + env(safe-area-inset-bottom));
   display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  overflow: hidden;
+}
+
+.agent-sheet-handle {
+  width: 72rpx;
+  height: 8rpx;
+  border-radius: 4rpx;
+  background: rgba(0, 0, 0, 0.12);
+  margin: 16rpx auto 8rpx;
+}
+
+.agent-sheet-title {
+  display: block;
+  padding: 16rpx 48rpx 32rpx;
+  font-size: 48rpx;
+  font-weight: 700;
+  color: rgba(0, 0, 0, 0.87);
+  line-height: 1.2;
+}
+
+.agent-sheet-state {
+  flex: 1;
+  min-height: 280rpx;
+  display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
   padding: 48rpx;
 }
 
-.modal-panel {
-  width: 100%;
-  max-height: 70vh;
-  background: #fff;
-  border-radius: 24rpx;
-  padding: 32rpx;
-  display: flex;
-  flex-direction: column;
+.agent-sheet-spinner {
+  width: 64rpx;
+  height: 64rpx;
+  border: 6rpx solid #f3f3f3;
+  border-top-color: #6962ff;
+  border-radius: 50%;
+  animation: agent-spin 0.9s linear infinite;
 }
 
-.modal-title {
-  font-size: 34rpx;
-  font-weight: 600;
-  margin-bottom: 24rpx;
+@keyframes agent-spin {
+  to {
+    transform: rotate(360deg);
+  }
 }
 
-.modal-list {
-  flex: 1;
-  max-height: 50vh;
-}
-
-.pick-row {
-  padding: 24rpx;
-  border-radius: 16rpx;
-  background: #f7f8fa;
-  margin-bottom: 16rpx;
+.agent-sheet-err {
   font-size: 28rpx;
+  color: #d32f2f;
+  margin-bottom: 24rpx;
+  text-align: center;
 }
 
-.pick-row--on {
-  background: #e8e9ff;
-  border: 2rpx solid #6b73ff;
-}
-
-.modal-btns {
-  display: flex;
-  gap: 24rpx;
-  margin-top: 24rpx;
-}
-
-.modal-cancel {
-  flex: 1;
-  background: #f2f3f5;
-  border: none;
-  border-radius: 16rpx;
-  padding: 20rpx;
-}
-
-.modal-ok {
-  flex: 1;
-  background: linear-gradient(135deg, #6b73ff, #8b5cf6);
+.agent-sheet-retry {
+  padding: 16rpx 40rpx;
+  background: #6962ff;
   color: #fff;
+  border-radius: 8rpx;
+  font-size: 28rpx;
   border: none;
+}
+
+.agent-sheet-retry::after {
+  border: none;
+}
+
+.agent-sheet-empty {
+  font-size: 28rpx;
+  color: rgba(0, 0, 0, 0.45);
+}
+
+.agent-sheet-scroll {
+  flex: 1;
+  min-height: 200rpx;
+  max-height: 52vh;
+  padding: 0 48rpx;
+  box-sizing: border-box;
+}
+
+.agent-persona-item {
+  display: flex;
+  align-items: center;
+  padding: 32rpx;
+  margin-bottom: 24rpx;
+  background: #fff;
+  border-radius: 32rpx;
+  border: 2rpx solid #fff;
+  box-sizing: border-box;
+}
+
+.agent-persona-item--on {
+  border-color: #6962ff;
+}
+
+.agent-persona-icon-wrap {
+  width: 100rpx;
+  height: 100rpx;
   border-radius: 16rpx;
-  padding: 20rpx;
+  overflow: hidden;
+  flex-shrink: 0;
+  background: #f0f0f5;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.agent-persona-icon {
+  width: 100%;
+  height: 100%;
+}
+
+.agent-persona-icon-ph {
+  font-size: 40rpx;
+  font-weight: 600;
+  color: #6962ff;
+}
+
+.agent-persona-name {
+  flex: 1;
+  margin-left: 32rpx;
+  font-size: 32rpx;
+  font-weight: 500;
+  color: #1e1e1e;
+}
+
+.agent-persona-item--on .agent-persona-name {
+  color: #6962ff;
+  font-weight: 600;
+}
+
+.agent-persona-check {
+  flex-shrink: 0;
+  margin-left: 16rpx;
+  font-size: 36rpx;
+  font-weight: 700;
+  color: #6962ff;
+}
+
+.agent-sheet-footer {
+  flex-shrink: 0;
+  padding: 24rpx 48rpx 0;
+}
+
+.agent-sheet-confirm {
+  width: 100%;
+  height: 112rpx;
+  line-height: 112rpx;
+  text-align: center;
+  background: #6962ff;
+  color: #fff;
+  border-radius: 56rpx;
+  font-size: 36rpx;
+  font-weight: 500;
+}
+
+.agent-sheet-confirm--disabled {
+  background: rgba(105, 98, 255, 0.25);
+  color: rgba(255, 255, 255, 0.85);
 }
 
 .gen-mask {
@@ -130,6 +365,7 @@
   flex-direction: column;
   padding: 0 24rpx;
   overflow: hidden;
+  min-height: 0;
 }
 
 /* idle：整块（形象+欢迎语+按钮）在可视区域内垂直居中，并预留安全区 */
@@ -168,11 +404,6 @@
 .portrait {
   width: 400rpx;
   height: 400rpx;
-}
-
-.msg-scroll {
-  flex: 1;
-  max-height: 42vh;
 }
 
 .idle-welcome-glass {
@@ -222,28 +453,22 @@
 }
 
 .bubble {
-  max-width: 85%;
-  padding: 20rpx 24rpx;
-  border-radius: 24rpx;
+  max-width: 70%;
+  padding: 24rpx 32rpx;
+  border-radius: 16rpx;
   font-size: 28rpx;
+  font-weight: 500;
   line-height: 1.5;
 }
 
 .bubble--ai {
-  background: rgba(255, 255, 255, 0.92);
-  color: #1d2129;
+  background: #fefefe;
+  color: rgba(0, 0, 0, 0.87);
 }
 
 .bubble--user {
   background: #6b73ff;
   color: #fff;
-}
-
-.ai-tip {
-  text-align: center;
-  font-size: 22rpx;
-  color: #86909c;
-  margin: 12rpx 0;
 }
 
 .start-img {
@@ -253,28 +478,66 @@
   flex-shrink: 0;
 }
 
+/* 对齐 vue3-src/components/chat/TextInput.vue */
 .footer {
+  flex-shrink: 0;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 24rpx 32rpx;
+  padding-bottom: calc(24rpx + env(safe-area-inset-bottom));
+  background: linear-gradient(180deg, #e9f3fd 0%, #f5f9ff 50%, #ffffff 100%);
+  border-top: 1rpx solid rgba(255, 255, 255, 1);
+  border-radius: 32rpx 32rpx 0 0;
+  box-shadow: 0 -4rpx 20rpx rgba(0, 0, 0, 0.05);
+}
+
+.footer-inner {
   display: flex;
   align-items: center;
-  padding: 16rpx 24rpx;
-  padding-bottom: calc(16rpx + env(safe-area-inset-bottom));
   gap: 16rpx;
-  background: rgba(255, 255, 255, 0.95);
 }
 
 .footer-input {
   flex: 1;
-  padding: 20rpx 24rpx;
-  background: #f2f3f5;
-  border-radius: 16rpx;
-  font-size: 28rpx;
+  min-height: 80rpx;
+  padding: 16rpx 32rpx;
+  background-color: #fff;
+  border: none;
+  border-radius: 40rpx;
+  font-size: 32rpx;
+  color: rgba(0, 0, 0, 0.87);
+  box-sizing: border-box;
+}
+
+.footer-input-ph {
+  color: rgba(0, 0, 0, 0.4);
 }
 
 .send-btn {
-  padding: 20rpx 32rpx;
-  background: #6b73ff;
+  width: 80rpx;
+  height: 80rpx;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: #6b73ff;
+  border-radius: 40rpx;
+  box-sizing: border-box;
+}
+
+.send-btn--hover {
+  background-color: #5a62e6;
+}
+
+.send-btn--disabled {
+  opacity: 0.5;
+}
+
+.send-glyph {
   color: #fff;
-  border-radius: 16rpx;
-  font-size: 28rpx;
-  border: none;
+  font-size: 32rpx;
+  line-height: 1;
+  transform: rotate(-32deg);
+  margin-left: 4rpx;
+  margin-bottom: 2rpx;
 }

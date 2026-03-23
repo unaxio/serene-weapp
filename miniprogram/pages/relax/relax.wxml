@@ -1,52 +1,85 @@
 <view class="relax-page">
-  <view class="loading" wx:if="{{ isLoading }}"><text>加载中...</text></view>
-  <view class="error" wx:elif="{{ errorMessage }}">
-    <text>{{ errorMessage }}</text>
-    <button class="retry" bindtap="loadData">重试</button>
-  </view>
-  <view wx:else class="content">
-    <view class="primary-row">
-      <view
-        wx:for="{{ primaryTitles }}"
-        wx:for-index="pi"
-        wx:key="*this"
-        class="primary-item {{ activePrimary === pi ? 'active' : '' }}"
-        data-index="{{ pi }}"
-        bindtap="onPrimaryTap"
-      >
-        <image wx:if="{{ primaryIcons[pi] }}" class="primary-icon" src="{{ primaryIcons[pi] }}" mode="aspectFit" />
-        <text>{{ item }}</text>
+  <image class="page-bg" src="/assets/images/content_bg.png" mode="aspectFill" />
+
+  <view class="content-wrap">
+    <view wx:if="{{ isLoading }}" class="loading-box">
+      <view class="loading-spinner" />
+    </view>
+
+    <view wx:elif="{{ errorMessage }}" class="error-box">
+      <view class="error-card">
+        <text class="error-title">加载失败</text>
+        <text class="error-msg">{{ errorMessage }}</text>
+        <button class="retry-btn" bindtap="loadData">重试</button>
       </view>
     </view>
-    <scroll-view scroll-x class="secondary-scroll" wx:if="{{ currentTag2List.length }}">
-      <view class="secondary-row">
+
+    <view wx:else class="main">
+      <!-- 一级：与 RelaxPage.vue primary-categories 一致，未选中 opacity 0.3，选中白底+阴影 -->
+      <view class="primary-categories">
         <view
-          class="sec-item {{ selectedTag2Id === null ? 'active' : '' }}"
-          data-all="1"
-          bindtap="onSecondaryTap"
-        >全部</view>
-        <view
-          wx:for="{{ currentTag2List }}"
-          wx:key="id"
-          class="sec-item {{ selectedTag2Id === item.id ? 'active' : '' }}"
-          data-id="{{ item.id }}"
-          bindtap="onSecondaryTap"
-        >{{ item.name }}</view>
-      </view>
-    </scroll-view>
-    <scroll-view scroll-y class="grid-scroll">
-      <view class="grid">
-        <view
-          wx:for="{{ filteredResources }}"
-          wx:key="id"
-          class="card"
-          data-id="{{ item.id }}"
-          bindtap="onResourceTap"
+          wx:for="{{ primaryTitles }}"
+          wx:for-index="pi"
+          wx:key="*this"
+          class="primary-item {{ activePrimary === pi ? 'primary-item--active' : '' }}"
+          data-index="{{ pi }}"
+          bindtap="onPrimaryTap"
         >
-          <image class="card-img" src="{{ item._cover }}" mode="aspectFill" />
-          <text class="card-title">{{ item.title }}</text>
+          <image wx:if="{{ primaryIcons[pi] }}" class="primary-icon" src="{{ primaryIcons[pi] }}" mode="aspectFit" />
+          <text class="primary-label">{{ item }}</text>
         </view>
       </view>
-    </scroll-view>
+
+      <!-- 二级：与 Vue secondary-tabs，选中 #E9E6F7 底而非紫色药丸 -->
+      <scroll-view
+        wx:if="{{ currentTag2List.length }}"
+        scroll-x
+        class="secondary-scroll"
+        show-scrollbar="{{ false }}"
+      >
+        <view class="secondary-tabs">
+          <view
+            class="secondary-item {{ selectedTag2Id === null ? 'secondary-item--active' : '' }}"
+            data-all="1"
+            bindtap="onSecondaryTap"
+          >全部</view>
+          <view
+            wx:for="{{ currentTag2List }}"
+            wx:key="id"
+            class="secondary-item {{ selectedTag2Id === item.id ? 'secondary-item--active' : '' }}"
+            data-id="{{ item.id }}"
+            bindtap="onSecondaryTap"
+          >{{ item.name }}</view>
+        </view>
+      </scroll-view>
+
+      <scroll-view scroll-y class="grid-scroll" show-scrollbar="{{ false }}">
+        <view class="resources-grid">
+          <view
+            wx:for="{{ filteredResources }}"
+            wx:key="id"
+            class="resource-card"
+            data-id="{{ item.id }}"
+            catchtap="onResourceTap"
+          >
+            <view class="card-aspect">
+              <view class="card-fill">
+                <image class="card-image" src="{{ item._cover }}" mode="aspectFill" />
+                <view class="info-bar">
+                  <view class="info-inner">
+                    <text class="info-title">{{ item.title }}</text>
+                    <text class="info-duration">{{ item._durationText }}</text>
+                  </view>
+                </view>
+              </view>
+            </view>
+          </view>
+        </view>
+
+        <view wx:if="{{ filteredResources.length === 0 }}" class="empty-state">
+          <text class="empty-text">暂无内容</text>
+        </view>
+      </scroll-view>
+    </view>
   </view>
 </view>

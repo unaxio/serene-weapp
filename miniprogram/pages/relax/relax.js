@@ -6,6 +6,12 @@ const tag_1 = require("../../api/tag");
 const resource_1 = require("../../api/resource");
 const resource_2 = require("../../utils/resource");
 const common_1 = require("../../utils/common");
+function durationLabel(r) {
+    if (r.mediaDuration != null && r.mediaDuration > 0) {
+        return `${Math.ceil(r.mediaDuration / 60)}分钟`;
+    }
+    return '未知';
+}
 Page({
     data: {
         isLoading: true,
@@ -44,6 +50,7 @@ Page({
             const allResources = items.map((r) => ({
                 ...r,
                 _cover: this.coverOf(r),
+                _durationText: durationLabel(r),
             }));
             this.setData({ tag1List, allResources, isLoading: false }, () => this.recompute());
         }
@@ -70,7 +77,11 @@ Page({
                 filtered = allResources.filter((r) => r.tagLevel2Id === selectedTag2Id);
             }
         }
-        filtered = filtered.map((r) => ({ ...r, _cover: this.coverOf(r) }));
+        filtered = filtered.map((r) => ({
+            ...r,
+            _cover: this.coverOf(r),
+            _durationText: durationLabel(r),
+        }));
         this.setData({ currentTag2List, filteredResources: filtered });
     },
     onPrimaryTap(e) {

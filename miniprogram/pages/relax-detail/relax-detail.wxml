@@ -1,10 +1,59 @@
-<view class="page">
-  <view class="loading" wx:if="{{ loading }}">加载中...</view>
-  <view wx:elif="{{ error }}" class="err">{{ error }}</view>
-  <view wx:else class="body">
-    <text class="title">{{ title }}</text>
-    <image wx:if="{{ cover }}" class="cover" src="{{ cover }}" mode="widthFix" />
-    <button wx:if="{{ audioUrl }}" class="play" bindtap="toggleAudio">{{ playing ? '暂停' : '播放' }}</button>
-    <text class="desc">{{ description }}</text>
+<view class="player-page">
+  <view wx:if="{{ loading }}" class="state-full state-full--dark">
+    <view class="loading-spinner" />
   </view>
+
+  <view wx:elif="{{ error }}" class="state-full state-full--dark">
+    <text class="state-err-msg">{{ error }}</text>
+    <button class="state-retry" bindtap="onRetry">重试</button>
+    <view class="back-fab" bindtap="onBack">‹</view>
+  </view>
+
+  <block wx:else>
+    <image wx:if="{{ bgUrl }}" class="bg-full" src="{{ bgUrl }}" mode="aspectFill" />
+    <view class="bg-overlay" />
+
+    <view class="app-bar" style="{{appBarPadStyle}}">
+      <view class="back-button" bindtap="onBack" hover-class="back-button--hover" hover-stay-time="80">
+        <text class="back-chevron">‹</text>
+      </view>
+    </view>
+
+    <view class="player-section">
+      <view class="player-header">
+        <view class="player-info">
+          <text class="player-title">{{ title }}</text>
+          <text class="player-time">{{ currentTimeStr }} / {{ totalTimeStr }}</text>
+        </view>
+        <view
+          wx:if="{{ audioUrl }}"
+          class="play-button"
+          bindtap="toggleAudio"
+          hover-class="play-button--hover"
+          hover-stay-time="80"
+        >
+          <text wx:if="{{ playing }}" class="play-glyph play-glyph--pause">⏸</text>
+          <text wx:else class="play-glyph">▶</text>
+        </view>
+      </view>
+
+      <view wx:if="{{ audioUrl }}" class="progress-wrap">
+        <slider
+          class="progress-slider"
+          value="{{ progress }}"
+          min="0"
+          max="100"
+          step="0.5"
+          activeColor="#ffffff"
+          backgroundColor="rgba(255,255,255,0.3)"
+          block-color="#ffffff"
+          block-size="14"
+          bindchanging="onSliderChanging"
+          bindchange="onSliderChange"
+        />
+      </view>
+
+      <text wx:if="{{ !audioUrl }}" class="no-audio">暂无可播放音频</text>
+    </view>
+  </block>
 </view>
