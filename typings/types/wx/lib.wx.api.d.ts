@@ -11717,6 +11717,8 @@ try {
 }
 ``` */
         getSystemInfoSync(): SystemInfo
+        /** [wx.getWindowInfo](https://developers.weixin.qq.com/miniprogram/dev/api/base/system/window/wx.getWindowInfo.html) 窗口信息（基础库 3.0.0+），字段与 SystemInfo 中窗口相关字段兼容 */
+        getWindowInfo(): SystemInfo
         /** [[Animation](https://developers.weixin.qq.com/miniprogram/dev/api/ui/animation/Animation.html) wx.createAnimation(Object object)](https://developers.weixin.qq.com/miniprogram/dev/api/ui/animation/wx.createAnimation.html)
          *
          * 创建一个动画实例 [animation](https://developers.weixin.qq.com/miniprogram/dev/api/ui/animation/Animation.html)。调用实例的方法来描述动画。最后通过动画实例的 export 方法导出动画数据传递给组件的 animation 属性。 */

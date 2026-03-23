@@ -34,6 +34,8 @@ Page({
         pageSize: 10,
         loading: true,
         loadingMore: false,
+        showModal: false,
+        modalReport: null,
     },
     onLoad() {
         (0, auth_guard_1.ensureSessionOnShow)().then((ok) => {
