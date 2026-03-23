@@ -1,5 +1,7 @@
 {
   "navigationBarTitleText": "聊愈",
   "disableScroll": true,
-  "usingComponents": {}
+  "usingComponents": {
+    "phone-bind-sheet": "/components/phone-bind-sheet/phone-bind-sheet"
+  }
 }

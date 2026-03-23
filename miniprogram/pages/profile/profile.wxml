@@ -3,7 +3,6 @@
   <view class="profile-shell">
   <view class="profile-inner">
     <view class="user-info-section">
-      <!-- 头像/昵称由微信 open-data 渲染，无需用户授权；策略见官方 open-data 文档与社区公告 -->
       <view class="avatar-wrap">
         <open-data
           class="avatar-open-data"
@@ -12,22 +11,43 @@
           default-avatar="/assets/images/default_avatar.png"
         />
       </view>
-      <view class="user-meta">
-        <view class="line1">
-          <view class="nick">
-            <open-data type="userNickName" lang="zh_CN" default-text="{{ nickName }}" />
+      <block wx:if="{{ hasBoundPhone }}">
+        <view class="user-meta">
+          <view class="line1">
+            <view class="nick">
+              <open-data type="userNickName" lang="zh_CN" default-text="{{ nickName }}" />
+            </view>
+            <text class="badge">{{ badgeText }}</text>
           </view>
-          <text class="badge">{{ badgeText }}</text>
+          <view class="points-row" bindtap="goPoints" hover-class="points-row--hover" hover-stay-time="80">
+            <image class="leaf" src="/assets/images/leaf.png" mode="widthFix" />
+            <text>疗愈值: {{ points }}</text>
+          </view>
         </view>
-        <view class="points-row" bindtap="goPoints" hover-class="points-row--hover" hover-stay-time="80">
-          <image class="leaf" src="/assets/images/leaf.png" mode="widthFix" />
-          <text>疗愈值: {{ points }}</text>
-        </view>
+      </block>
+      <view
+        wx:else
+        class="user-meta user-meta--phone-cta"
+        bindtap="onOpenPhoneBindSheet"
+        hover-class="user-meta--phone-cta-hover"
+        hover-stay-time="80"
+      >
+        <text class="phone-cta-title">手机号快捷登录</text>
+        <text class="phone-cta-desc">绑定手机号后可以累积疗愈值提升等级</text>
       </view>
       <view class="settings-btn" bindtap="openSettings" hover-class="settings-btn--hover" hover-stay-time="80">
-        <text>设置</text>
+        <image class="settings-btn-icon" src="/assets/svg/setting.svg" mode="aspectFit" />
+        <text class="settings-btn-text">设置</text>
       </view>
     </view>
+
+    <phone-bind-sheet
+      visible="{{ showPhoneBindSheet }}"
+      title="手机号快捷登录"
+      subtitle="绑定手机号后可以累积疗愈值提升等级"
+      bind:close="onPhoneBindSheetClose"
+      bind:bound="onPhoneBindSheetBound"
+    />
 
     <view class="profile-section overview-section">
       <view class="section-title-wrapper">

@@ -6,6 +6,7 @@ const tag_1 = require("../../api/tag");
 const resource_1 = require("../../api/resource");
 const resource_2 = require("../../utils/resource");
 const common_1 = require("../../utils/common");
+const phone_guard_1 = require("../../utils/phone-guard");
 function durationLabel(r) {
     if (r.mediaDuration != null && r.mediaDuration > 0) {
         return `${Math.ceil(r.mediaDuration / 60)}分钟`;
@@ -24,6 +25,7 @@ Page({
         allResources: [],
         currentTag2List: [],
         filteredResources: [],
+        showPhoneBindSheet: false,
     },
     onShow() {
         rootTab_1.rootTabStore.showTabs();
@@ -95,9 +97,19 @@ Page({
         else
             this.setData({ selectedTag2Id: ds.id || null }, () => this.recompute());
     },
-    onResourceTap(e) {
+    onPhoneBindSheetClose() {
+        this.setData({ showPhoneBindSheet: false });
+    },
+    onPhoneBindSheetBound() {
+        this.setData({ showPhoneBindSheet: false });
+    },
+    async onResourceTap(e) {
         const id = e.currentTarget.dataset.id;
-        if (id)
-            wx.navigateTo({ url: `/pages/relax-detail/relax-detail?id=${encodeURIComponent(id)}` });
+        if (!id)
+            return;
+        const ok = await (0, phone_guard_1.openPhoneGuardPromise)(() => this.setData({ showPhoneBindSheet: true }), () => this.setData({ showPhoneBindSheet: false }));
+        if (!ok)
+            return;
+        wx.navigateTo({ url: `/pages/relax-detail/relax-detail?id=${encodeURIComponent(id)}` });
     },
 });

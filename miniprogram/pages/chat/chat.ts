@@ -9,6 +9,7 @@ import { applyDefaultDigitalPersonaForChat } from '../../constants/default-digit
 import { onceAssessReport } from '../../api/chat'
 import { reportCheckinEvent } from '../../api/task'
 import { debugPrint, printError } from '../../utils/common'
+import { openPhoneGuardPromise } from '../../utils/phone-guard'
 import type { AgentPersona } from '../../types/persona'
 
 type AgentPersonaRow = AgentPersona & { _iconUrl?: string }
@@ -70,6 +71,7 @@ Page({
     canSend: false,
     dialogHeightPx: 280,
     digitalPortraitUrl: '/assets/images/portrait.png',
+    showPhoneBindSheet: false,
   },
 
   syncDigitalPortraitUrl() {
@@ -224,7 +226,20 @@ Page({
     await this.enterChatText()
   },
 
+  onPhoneBindSheetClose() {
+    this.setData({ showPhoneBindSheet: false })
+  },
+
+  onPhoneBindSheetBound() {
+    this.setData({ showPhoneBindSheet: false })
+  },
+
   async onStartChat() {
+    const ok = await openPhoneGuardPromise(
+      () => this.setData({ showPhoneBindSheet: true }),
+      () => this.setData({ showPhoneBindSheet: false })
+    )
+    if (!ok) return
     applyDefaultDigitalPersonaForChat()
     this.syncDigitalPortraitUrl()
     this.setData({ showAgentModal: true, agentSelected: '' })

@@ -10,6 +10,8 @@ export interface AuthUserData {
   birthday?: string
   questionnaireResult?: unknown
   agreementVersions?: Record<string, number>
+  /** 绑定微信手机号后由服务端写入；无则视为游客态 */
+  phone?: string
 }
 
 /** 兼容包装：{ statusCode, data } */

@@ -1,0 +1,84 @@
+.phone-bind-root {
+  position: fixed;
+  left: 0;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  z-index: 9500;
+  pointer-events: auto;
+}
+
+.phone-bind-backdrop {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.5);
+}
+
+.phone-bind-panel {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  max-height: 70vh;
+  background: #f8f7fc;
+  border-radius: 32rpx 32rpx 0 0;
+  padding: 0 48rpx calc(32rpx + env(safe-area-inset-bottom));
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.phone-bind-handle {
+  width: 72rpx;
+  height: 8rpx;
+  border-radius: 4rpx;
+  background: rgba(0, 0, 0, 0.12);
+  margin: 16rpx auto 24rpx;
+}
+
+.phone-bind-title {
+  font-size: 40rpx;
+  font-weight: 700;
+  color: #1d2129;
+  margin-bottom: 16rpx;
+}
+
+.phone-bind-sub {
+  font-size: 28rpx;
+  color: #86909c;
+  line-height: 1.5;
+  margin-bottom: 40rpx;
+}
+
+.phone-bind-btn {
+  width: 100% !important;
+  min-width: 0 !important;
+  max-width: 100%;
+  height: 96rpx;
+  line-height: 96rpx;
+  padding: 0 32rpx;
+  margin: 0;
+  box-sizing: border-box;
+  font-size: 32rpx;
+  font-weight: 600;
+  color: #fff;
+  background: #6962ff;
+  border-radius: 48rpx;
+  border: none;
+}
+
+.phone-bind-btn::after {
+  border: none;
+}
+
+.phone-bind-cancel {
+  margin-top: 28rpx;
+  text-align: center;
+  font-size: 28rpx;
+  color: #86909c;
+  padding: 16rpx;
+}

@@ -1,0 +1,17 @@
+<view class="phone-bind-root" wx:if="{{ visible }}" catchtouchmove="noop">
+  <view class="phone-bind-backdrop" bindtap="onCancel"></view>
+  <view class="phone-bind-panel" catchtap="noop">
+    <view class="phone-bind-handle"></view>
+    <text class="phone-bind-title">{{ title }}</text>
+    <text class="phone-bind-sub">{{ subtitle }}</text>
+    <button
+      class="phone-bind-btn"
+      open-type="getPhoneNumber"
+      bindgetphonenumber="onGetPhoneNumber"
+      disabled="{{ binding }}"
+    >
+      {{ binding ? '绑定中…' : '授权绑定手机号' }}
+    </button>
+    <view class="phone-bind-cancel" bindtap="onCancel">暂不绑定</view>
+  </view>
+</view>

@@ -1,4 +1,4 @@
-import { STORAGE_TOKEN, STORAGE_USER_ID } from '../constants/storage-keys'
+import { STORAGE_SERENE_OFFLINE, STORAGE_TOKEN, STORAGE_USER_ID } from '../constants/storage-keys'
 
 export function getToken(): string {
   try {
@@ -45,4 +45,30 @@ export function removeUserId() {
 export function clearAuthStorage() {
   removeToken()
   removeUserId()
+}
+
+/** 设置页退出后：有 token 但 UI/拦截按「未绑手机」处理 */
+export function isSereneOffline(): boolean {
+  try {
+    const v = wx.getStorageSync(STORAGE_SERENE_OFFLINE)
+    return v === true || v === 1 || v === '1'
+  } catch {
+    return false
+  }
+}
+
+export function setSereneOffline(on: boolean) {
+  if (on) {
+    wx.setStorageSync(STORAGE_SERENE_OFFLINE, '1')
+  } else {
+    try {
+      wx.removeStorageSync(STORAGE_SERENE_OFFLINE)
+    } catch {
+      /* ignore */
+    }
+  }
+}
+
+export function clearSereneOffline() {
+  setSereneOffline(false)
 }

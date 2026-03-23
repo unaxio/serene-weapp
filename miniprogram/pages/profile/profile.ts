@@ -1,6 +1,7 @@
 import { userInfoStore } from '../../stores/userinfo'
 import { rootTabStore } from '../../stores/rootTab'
 import { ensureSessionOnShow } from '../../utils/auth-guard'
+import { isSereneOffline } from '../../utils/storage'
 import { getMoodAll, recordMoodApi } from '../../api/mood'
 import type { MoodItem } from '../../api/mood'
 import { getMoodOptionByScore, MOOD_OPTIONS } from '../../utils/mood'
@@ -91,6 +92,8 @@ function buildCalendarDays(
 
 Page({
   data: {
+    hasBoundPhone: false,
+    showPhoneBindSheet: false,
     nickName: '',
     points: 0,
     badgeText: 'Lv.1 初探者',
@@ -123,14 +126,35 @@ Page({
     this.initCalendarNavFromToday()
     ensureSessionOnShow().then((ok) => {
       if (!ok) return
-      const u = userInfoStore.userInfo
-      this.setData({
-        nickName: u?.nickName || u?.username || '用户',
-        points: u?.points ?? 0,
-        badgeText: badgeForPoints(u?.points ?? 0),
-      })
+      this.syncProfileHeader()
       void this.loadMood()
     })
+  },
+
+  syncProfileHeader() {
+    const u = userInfoStore.userInfo
+    const phone = u?.phone
+    const hasPhone = typeof phone === 'string' && phone.trim().length > 0
+    const hasBoundPhone = hasPhone && !isSereneOffline()
+    this.setData({
+      hasBoundPhone,
+      nickName: u?.nickName || u?.username || '用户',
+      points: u?.points ?? 0,
+      badgeText: badgeForPoints(u?.points ?? 0),
+    })
+  },
+
+  onOpenPhoneBindSheet() {
+    this.setData({ showPhoneBindSheet: true })
+  },
+
+  onPhoneBindSheetClose() {
+    this.setData({ showPhoneBindSheet: false })
+  },
+
+  onPhoneBindSheetBound() {
+    this.setData({ showPhoneBindSheet: false })
+    this.syncProfileHeader()
   },
 
   initCalendarNavFromToday() {

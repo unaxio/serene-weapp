@@ -1,1 +1,6 @@
-{ "navigationBarTitleText": "我的" }
+{
+  "navigationBarTitleText": "我的",
+  "usingComponents": {
+    "phone-bind-sheet": "/components/phone-bind-sheet/phone-bind-sheet"
+  }
+}

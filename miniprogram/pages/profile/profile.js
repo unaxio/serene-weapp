@@ -3,6 +3,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 const userinfo_1 = require("../../stores/userinfo");
 const rootTab_1 = require("../../stores/rootTab");
 const auth_guard_1 = require("../../utils/auth-guard");
+const storage_1 = require("../../utils/storage");
 const mood_1 = require("../../api/mood");
 const mood_2 = require("../../utils/mood");
 function badgeForPoints(points) {
@@ -76,6 +77,8 @@ function buildCalendarDays(viewYear, viewMonth1, moodMap, todayKey) {
 }
 Page({
     data: {
+        hasBoundPhone: false,
+        showPhoneBindSheet: false,
         nickName: '',
         points: 0,
         badgeText: 'Lv.1 初探者',
@@ -106,17 +109,34 @@ Page({
         this.setData({ todayDateKeyStr: t });
         this.initCalendarNavFromToday();
         (0, auth_guard_1.ensureSessionOnShow)().then((ok) => {
-            var _a, _b;
             if (!ok)
                 return;
-            const u = userinfo_1.userInfoStore.userInfo;
-            this.setData({
-                nickName: (u === null || u === void 0 ? void 0 : u.nickName) || (u === null || u === void 0 ? void 0 : u.username) || '用户',
-                points: (_a = u === null || u === void 0 ? void 0 : u.points) !== null && _a !== void 0 ? _a : 0,
-                badgeText: badgeForPoints((_b = u === null || u === void 0 ? void 0 : u.points) !== null && _b !== void 0 ? _b : 0),
-            });
+            this.syncProfileHeader();
             void this.loadMood();
         });
+    },
+    syncProfileHeader() {
+        var _a, _b;
+        const u = userinfo_1.userInfoStore.userInfo;
+        const phone = u === null || u === void 0 ? void 0 : u.phone;
+        const hasPhone = typeof phone === 'string' && phone.trim().length > 0;
+        const hasBoundPhone = hasPhone && !(0, storage_1.isSereneOffline)();
+        this.setData({
+            hasBoundPhone,
+            nickName: (u === null || u === void 0 ? void 0 : u.nickName) || (u === null || u === void 0 ? void 0 : u.username) || '用户',
+            points: (_a = u === null || u === void 0 ? void 0 : u.points) !== null && _a !== void 0 ? _a : 0,
+            badgeText: badgeForPoints((_b = u === null || u === void 0 ? void 0 : u.points) !== null && _b !== void 0 ? _b : 0),
+        });
+    },
+    onOpenPhoneBindSheet() {
+        this.setData({ showPhoneBindSheet: true });
+    },
+    onPhoneBindSheetClose() {
+        this.setData({ showPhoneBindSheet: false });
+    },
+    onPhoneBindSheetBound() {
+        this.setData({ showPhoneBindSheet: false });
+        this.syncProfileHeader();
     },
     initCalendarNavFromToday() {
         const now = new Date();

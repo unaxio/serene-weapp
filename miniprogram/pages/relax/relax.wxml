@@ -82,4 +82,12 @@
       </scroll-view>
     </view>
   </view>
+
+  <phone-bind-sheet
+    visible="{{ showPhoneBindSheet }}"
+    title="需要绑定手机号"
+    subtitle="绑定后即可使用疗愈资源"
+    bind:close="onPhoneBindSheetClose"
+    bind:bound="onPhoneBindSheetBound"
+  />
 </view>

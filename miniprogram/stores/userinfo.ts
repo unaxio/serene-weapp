@@ -1,7 +1,7 @@
 import { checkAuthStatus as checkAuthStatusAPI, wxAuthCodeLogin } from '../api/auth'
 import type { AuthUserData } from '../types/auth'
 import { authLog, printError } from '../utils/common'
-import { clearAuthStorage, getToken, getUserId, setToken, setUserId } from '../utils/storage'
+import { clearAuthStorage, getToken, getUserId, isSereneOffline, setToken, setUserId } from '../utils/storage'
 
 export interface UserInfo {
   id: string
@@ -14,6 +14,8 @@ export interface UserInfo {
   gender?: 'male' | 'female' | 'other' | 'secret'
   birthday?: string
   questionnaireResult?: unknown
+  /** 绑定微信手机号后有值 */
+  phone?: string
 }
 
 type Listener = () => void
@@ -89,6 +91,13 @@ class UserInfoStore {
 
   get hasQuestionnaireResult(): boolean {
     return this.userInfo?.questionnaireResult != null
+  }
+
+  /** 已绑定手机号（与 hasBoundPhone() 工具一致；serene_offline 时为 false） */
+  get hasBoundPhone(): boolean {
+    if (isSereneOffline()) return false
+    const p = this.userInfo?.phone
+    return typeof p === 'string' && p.trim().length > 0
   }
 
   setUserInfo(userInfo: UserInfo | null) {
@@ -203,6 +212,7 @@ class UserInfoStore {
               gender: userData.gender || 'secret',
               birthday: userData.birthday || '',
               questionnaireResult: userData.questionnaireResult,
+              phone: typeof userData.phone === 'string' ? userData.phone : undefined,
             }
             this.setUserInfo(userInfo)
             return true

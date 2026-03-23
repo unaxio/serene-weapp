@@ -15,3 +15,8 @@ export function submitQuestionnaire(
 ): Promise<{ statusCode?: number; message?: string }> {
   return request.post('/auth/questionnaire', body)
 }
+
+/** POST /auth/wx_bind_phone — body: 微信 getPhoneNumber 返回的 code（需登录 JWT） */
+export function wxBindPhone(code: string): Promise<unknown> {
+  return request.post('/auth/wx_bind_phone', { code })
+}

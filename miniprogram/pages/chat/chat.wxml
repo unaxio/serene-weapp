@@ -140,5 +140,13 @@
       </view>
     </view>
   </view>
+
+  <phone-bind-sheet
+    visible="{{ showPhoneBindSheet }}"
+    title="需要绑定手机号"
+    subtitle="绑定微信手机号后即可与AI心理助手聊愈"
+    bind:close="onPhoneBindSheetClose"
+    bind:bound="onPhoneBindSheetBound"
+  />
   </view>
 </view>

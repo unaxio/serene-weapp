@@ -11,6 +11,7 @@ const default_digital_persona_1 = require("../../constants/default-digital-perso
 const chat_1 = require("../../api/chat");
 const task_1 = require("../../api/task");
 const common_1 = require("../../utils/common");
+const phone_guard_1 = require("../../utils/phone-guard");
 const report_storage_1 = require("../../utils/report-storage");
 const MODE = 'Chat';
 /** 与 vue3-src/views/ChatPage.vue dialogHeight 计算一致 */
@@ -50,6 +51,7 @@ Page({
         canSend: false,
         dialogHeightPx: 280,
         digitalPortraitUrl: '/assets/images/portrait.png',
+        showPhoneBindSheet: false,
     },
     syncDigitalPortraitUrl() {
         const photo = persona_1.personaStore.getSelectionByMode(MODE).digitalPersonaPhoto;
@@ -200,7 +202,16 @@ Page({
         this.setData({ showAgentModal: false });
         await this.enterChatText();
     },
+    onPhoneBindSheetClose() {
+        this.setData({ showPhoneBindSheet: false });
+    },
+    onPhoneBindSheetBound() {
+        this.setData({ showPhoneBindSheet: false });
+    },
     async onStartChat() {
+        const ok = await (0, phone_guard_1.openPhoneGuardPromise)(() => this.setData({ showPhoneBindSheet: true }), () => this.setData({ showPhoneBindSheet: false }));
+        if (!ok)
+            return;
         (0, default_digital_persona_1.applyDefaultDigitalPersonaForChat)();
         this.syncDigitalPortraitUrl();
         this.setData({ showAgentModal: true, agentSelected: '' });

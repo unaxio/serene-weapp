@@ -1,7 +1,7 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-const userinfo_1 = require("../../stores/userinfo");
 const auth_guard_1 = require("../../utils/auth-guard");
+const storage_1 = require("../../utils/storage");
 Page({
     onShow() {
         void (0, auth_guard_1.ensureSessionOnShow)();
@@ -10,7 +10,7 @@ Page({
         wx.navigateTo({ url: '/pages/report-list/report-list' });
     },
     logout() {
-        userinfo_1.userInfoStore.logout();
+        (0, storage_1.setSereneOffline)(true);
         wx.reLaunch({ url: '/pages/launcher/launcher' });
     },
 });

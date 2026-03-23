@@ -1,6 +1,6 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.clearAuthStorage = exports.removeUserId = exports.setUserId = exports.getUserId = exports.removeToken = exports.setToken = exports.getToken = void 0;
+exports.clearSereneOffline = exports.setSereneOffline = exports.isSereneOffline = exports.clearAuthStorage = exports.removeUserId = exports.setUserId = exports.getUserId = exports.removeToken = exports.setToken = exports.getToken = void 0;
 const storage_keys_1 = require("../constants/storage-keys");
 function getToken() {
     try {
@@ -53,3 +53,32 @@ function clearAuthStorage() {
     removeUserId();
 }
 exports.clearAuthStorage = clearAuthStorage;
+/** 设置页退出后：有 token 但 UI/拦截按「未绑手机」处理 */
+function isSereneOffline() {
+    try {
+        const v = wx.getStorageSync(storage_keys_1.STORAGE_SERENE_OFFLINE);
+        return v === true || v === 1 || v === '1';
+    }
+    catch (_a) {
+        return false;
+    }
+}
+exports.isSereneOffline = isSereneOffline;
+function setSereneOffline(on) {
+    if (on) {
+        wx.setStorageSync(storage_keys_1.STORAGE_SERENE_OFFLINE, '1');
+    }
+    else {
+        try {
+            wx.removeStorageSync(storage_keys_1.STORAGE_SERENE_OFFLINE);
+        }
+        catch (_a) {
+            /* ignore */
+        }
+    }
+}
+exports.setSereneOffline = setSereneOffline;
+function clearSereneOffline() {
+    setSereneOffline(false);
+}
+exports.clearSereneOffline = clearSereneOffline;

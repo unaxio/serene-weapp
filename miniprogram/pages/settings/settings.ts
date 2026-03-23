@@ -1,5 +1,5 @@
-import { userInfoStore } from '../../stores/userinfo'
 import { ensureSessionOnShow } from '../../utils/auth-guard'
+import { setSereneOffline } from '../../utils/storage'
 
 Page({
   onShow() {
@@ -11,7 +11,7 @@ Page({
   },
 
   logout() {
-    userInfoStore.logout()
+    setSereneOffline(true)
     wx.reLaunch({ url: '/pages/launcher/launcher' })
   },
 })

@@ -1,1 +1,6 @@
-{ "navigationBarTitleText": "疗愈" }
+{
+  "navigationBarTitleText": "疗愈",
+  "usingComponents": {
+    "phone-bind-sheet": "/components/phone-bind-sheet/phone-bind-sheet"
+  }
+}

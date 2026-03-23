@@ -59,6 +59,29 @@
   display: flex;
   flex-direction: column;
   align-items: flex-start;
+  min-width: 0;
+}
+
+.user-meta--phone-cta {
+  justify-content: center;
+  padding: 16rpx 0;
+}
+
+.user-meta--phone-cta-hover {
+  opacity: 0.88;
+}
+
+.phone-cta-title {
+  font-size: 34rpx;
+  font-weight: 600;
+  color: #6962ff;
+}
+
+.phone-cta-desc {
+  margin-top: 12rpx;
+  font-size: 26rpx;
+  color: #86909c;
+  line-height: 1.4;
 }
 
 .line1 {
@@ -105,15 +128,35 @@
   margin-right: 8rpx;
 }
 
+/* 与 ProfilePage.vue .setting-button + SvgIcon name="setting" 22px 对齐 */
 .settings-btn {
   position: absolute;
   top: 0;
   right: 0;
-  padding: 8rpx 16rpx;
+  height: 72rpx;
+  padding: 0 8rpx;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
   font-size: 28rpx;
   color: #4e5969;
   border: none;
   background: transparent;
+}
+
+.settings-btn-icon {
+  width: 44rpx;
+  height: 44rpx;
+  flex-shrink: 0;
+}
+
+.settings-btn-text {
+  margin-left: 8rpx;
+  font-size: 28rpx;
+  color: #4e5969;
+  white-space: nowrap;
 }
 
 .settings-btn--hover {

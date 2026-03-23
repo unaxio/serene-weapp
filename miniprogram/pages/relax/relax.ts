@@ -4,6 +4,7 @@ import { getTag1List } from '../../api/tag'
 import { getResourceList } from '../../api/resource'
 import { getImageUrl } from '../../utils/resource'
 import { printError } from '../../utils/common'
+import { openPhoneGuardPromise } from '../../utils/phone-guard'
 
 type Tag2 = { id: string; name: string }
 type Tag1 = { name: string; tag2List: Tag2[] }
@@ -36,6 +37,7 @@ Page({
     allResources: [] as Resource[],
     currentTag2List: [] as Tag2[],
     filteredResources: [] as Resource[],
+    showPhoneBindSheet: false,
   },
 
   onShow() {
@@ -107,8 +109,22 @@ Page({
     else this.setData({ selectedTag2Id: ds.id || null }, () => this.recompute())
   },
 
-  onResourceTap(e: WechatMiniprogram.TouchEvent) {
+  onPhoneBindSheetClose() {
+    this.setData({ showPhoneBindSheet: false })
+  },
+
+  onPhoneBindSheetBound() {
+    this.setData({ showPhoneBindSheet: false })
+  },
+
+  async onResourceTap(e: WechatMiniprogram.TouchEvent) {
     const id = (e.currentTarget.dataset as { id?: string }).id
-    if (id) wx.navigateTo({ url: `/pages/relax-detail/relax-detail?id=${encodeURIComponent(id)}` })
+    if (!id) return
+    const ok = await openPhoneGuardPromise(
+      () => this.setData({ showPhoneBindSheet: true }),
+      () => this.setData({ showPhoneBindSheet: false })
+    )
+    if (!ok) return
+    wx.navigateTo({ url: `/pages/relax-detail/relax-detail?id=${encodeURIComponent(id)}` })
   },
 })
