@@ -5,6 +5,7 @@ const rootTab_1 = require("../../stores/rootTab");
 const auth_guard_1 = require("../../utils/auth-guard");
 const mood_1 = require("../../api/mood");
 const auth_1 = require("../../api/auth");
+const mood_2 = require("../../utils/mood");
 function badgeForPoints(points) {
     if (points < 1000)
         return 'Lv.1 初探者';
@@ -16,6 +17,64 @@ function badgeForPoints(points) {
         return 'Lv.4 疗愈者';
     return 'Lv.5 觉醒者';
 }
+function pad2(n) {
+    return n < 10 ? `0${n}` : String(n);
+}
+function dateKeyFromDate(d) {
+    return `${d.getFullYear()}${pad2(d.getMonth() + 1)}${pad2(d.getDate())}`;
+}
+function todayDateKey() {
+    return dateKeyFromDate(new Date());
+}
+function formatDateKeyLabel(dateKey) {
+    if (dateKey.length !== 8)
+        return dateKey;
+    const y = dateKey.slice(0, 4);
+    const m = Number(dateKey.slice(4, 6));
+    const d = Number(dateKey.slice(6, 8));
+    return `${y}年${m}月${d}日`;
+}
+function buildMoodMap(items) {
+    const map = {};
+    for (const it of items) {
+        if (it.dateKey)
+            map[it.dateKey] = it;
+    }
+    return map;
+}
+function buildCalendarDays(viewYear, viewMonth1, moodMap, todayKey) {
+    const first = new Date(viewYear, viewMonth1 - 1, 1);
+    const last = new Date(viewYear, viewMonth1, 0);
+    const firstWeekday = first.getDay();
+    const start = new Date(first.getTime());
+    start.setDate(start.getDate() - firstWeekday);
+    const lastWeekday = last.getDay();
+    const end = new Date(last.getTime());
+    end.setDate(end.getDate() + (6 - lastWeekday));
+    const days = [];
+    const endTime = end.getTime();
+    for (let cur = new Date(start.getTime()); cur.getTime() <= endTime; cur.setDate(cur.getDate() + 1)) {
+        const y = cur.getFullYear();
+        const m = cur.getMonth() + 1;
+        const day = cur.getDate();
+        const dateKey = `${y}${pad2(m)}${pad2(day)}`;
+        const isCurrentMonth = cur.getMonth() === viewMonth1 - 1 && cur.getFullYear() === viewYear;
+        const mood = moodMap[dateKey];
+        const hasScore = mood != null && typeof mood.emotionScore === 'number';
+        const score = hasScore ? Number(mood.emotionScore) : 50;
+        const showMoodIcon = isCurrentMonth && !!mood && hasScore;
+        const editable = isCurrentMonth && dateKey <= todayKey;
+        days.push({
+            day,
+            isCurrentMonth,
+            dateKey,
+            moodIconPath: (0, mood_2.getMoodOptionByScore)(score).src,
+            showMoodIcon,
+            editable,
+        });
+    }
+    return days;
+}
 Page({
     data: {
         nickName: '',
@@ -23,6 +82,24 @@ Page({
         badgeText: 'Lv.1 初探者',
         moodScore: null,
         moodDesc: '',
+        hasMoodOverview: false,
+        moodIconOverview: '',
+        moodItems: [],
+        moodMapForCalendar: {},
+        todayDateKeyStr: '',
+        calendarYear: 2025,
+        calendarMonth: 1,
+        calendarMonthYear: '',
+        calendarDays: [],
+        weekdayLabels: ['日', '一', '二', '三', '四', '五', '六'],
+        moodOptions: [...mood_2.MOOD_OPTIONS],
+        showMoodModal: false,
+        moodModalDateKey: '',
+        moodModalTitle: '',
+        moodDraftScore: 50,
+        moodHighlightScore: 50,
+        moodDraftDiary: '',
+        moodSubmitting: false,
         showSettings: false,
         showPwd: false,
         pwd0: '',
@@ -33,6 +110,9 @@ Page({
     },
     onShow() {
         rootTab_1.rootTabStore.showTabs();
+        const t = todayDateKey();
+        this.setData({ todayDateKeyStr: t });
+        this.initCalendarNavFromToday();
         (0, auth_guard_1.ensureSessionOnShow)().then((ok) => {
             var _a, _b;
             if (!ok)
@@ -43,24 +123,141 @@ Page({
                 points: (_a = u === null || u === void 0 ? void 0 : u.points) !== null && _a !== void 0 ? _a : 0,
                 badgeText: badgeForPoints((_b = u === null || u === void 0 ? void 0 : u.points) !== null && _b !== void 0 ? _b : 0),
             });
-            this.loadMood();
+            void this.loadMood();
         });
+    },
+    initCalendarNavFromToday() {
+        const now = new Date();
+        this.setData({
+            calendarYear: now.getFullYear(),
+            calendarMonth: now.getMonth() + 1,
+        });
+        this.refreshCalendarMonthYear();
+    },
+    refreshCalendarMonthYear() {
+        const { calendarYear, calendarMonth } = this.data;
+        this.setData({
+            calendarMonthYear: `${calendarYear}年${calendarMonth}月`,
+        });
+        this.rebuildCalendar();
+    },
+    rebuildCalendar() {
+        const { calendarYear, calendarMonth, moodMapForCalendar, todayDateKeyStr } = this.data;
+        const days = buildCalendarDays(calendarYear, calendarMonth, moodMapForCalendar, todayDateKeyStr);
+        this.setData({ calendarDays: days });
+    },
+    prevCalendarMonth() {
+        let y = this.data.calendarYear;
+        let m = this.data.calendarMonth - 1;
+        if (m < 1) {
+            m = 12;
+            y -= 1;
+        }
+        this.setData({ calendarYear: y, calendarMonth: m });
+        this.refreshCalendarMonthYear();
+    },
+    nextCalendarMonth() {
+        let y = this.data.calendarYear;
+        let m = this.data.calendarMonth + 1;
+        if (m > 12) {
+            m = 1;
+            y += 1;
+        }
+        this.setData({ calendarYear: y, calendarMonth: m });
+        this.refreshCalendarMonthYear();
     },
     async loadMood() {
         var _a, _b;
         const res = await (0, mood_1.getMoodAll)();
-        if (!res.success || !((_b = (_a = res.data) === null || _a === void 0 ? void 0 : _a.items) === null || _b === void 0 ? void 0 : _b.length)) {
-            this.setData({ moodScore: null, moodDesc: '' });
-            return;
-        }
-        const sorted = [...res.data.items].sort((a, b) => b.dateKey.localeCompare(a.dateKey));
-        const m = sorted[0];
-        const score = m.emotionScore;
-        const desc = (m.summary || m.diary || '').trim() || '暂无描述';
+        const items = res.success && ((_b = (_a = res.data) === null || _a === void 0 ? void 0 : _a.items) === null || _b === void 0 ? void 0 : _b.length)
+            ? [...res.data.items].sort((a, b) => b.dateKey.localeCompare(a.dateKey))
+            : [];
+        const moodMap = buildMoodMap(items);
+        const m = items[0];
+        const score = (m === null || m === void 0 ? void 0 : m.emotionScore) != null ? Number(m.emotionScore) : null;
+        const descRaw = ((m === null || m === void 0 ? void 0 : m.summary) || (m === null || m === void 0 ? void 0 : m.diary) || '').trim();
+        const hasOverview = !!m;
+        const overviewDesc = hasOverview ? descRaw || '暂无描述' : '';
         this.setData({
-            moodScore: score != null ? Number(score) : null,
-            moodDesc: desc,
+            moodItems: items,
+            moodMapForCalendar: moodMap,
+            moodScore: score != null && Number.isFinite(score) ? score : null,
+            moodDesc: overviewDesc,
+            hasMoodOverview: hasOverview,
+            moodIconOverview: score != null && Number.isFinite(score) ? (0, mood_2.getMoodOptionByScore)(score).src : '',
         });
+        this.rebuildCalendar();
+    },
+    onCalendarCellTap(e) {
+        const ds = e.currentTarget.dataset;
+        const datekey = ds.datekey;
+        const editable = ds.editable === true || ds.editable === 'true' || ds.editable === '1';
+        if (!datekey || !editable)
+            return;
+        this.openMoodModal(datekey);
+    },
+    openMoodModal(dateKey) {
+        const mood = this.data.moodMapForCalendar[dateKey];
+        const rawScore = (mood === null || mood === void 0 ? void 0 : mood.emotionScore) != null ? Math.round(Number(mood.emotionScore)) : 50;
+        const score = Math.max(0, Math.min(100, rawScore));
+        const opt = (0, mood_2.getMoodOptionByScore)(score);
+        this.setData({
+            showMoodModal: true,
+            moodModalDateKey: dateKey,
+            moodModalTitle: `记录心情 · ${formatDateKeyLabel(dateKey)}`,
+            moodDraftScore: score,
+            moodHighlightScore: opt.score,
+            moodDraftDiary: ((mood === null || mood === void 0 ? void 0 : mood.diary) || '').trim(),
+            moodSubmitting: false,
+        });
+    },
+    closeMoodModal() {
+        this.setData({ showMoodModal: false });
+    },
+    noop() { },
+    onPickMoodPreset(e) {
+        const score = Number(e.currentTarget.dataset.score);
+        if (!Number.isFinite(score))
+            return;
+        const opt = (0, mood_2.getMoodOptionByScore)(score);
+        this.setData({ moodDraftScore: score, moodHighlightScore: opt.score });
+    },
+    onMoodSliderChange(e) {
+        const v = Math.round(Number(e.detail.value));
+        const opt = (0, mood_2.getMoodOptionByScore)(v);
+        this.setData({ moodDraftScore: v, moodHighlightScore: opt.score });
+    },
+    onMoodDiaryInput(e) {
+        this.setData({ moodDraftDiary: e.detail.value });
+    },
+    async submitMoodModal() {
+        if (this.data.moodSubmitting)
+            return;
+        const { moodModalDateKey, moodDraftScore, moodDraftDiary } = this.data;
+        if (!moodModalDateKey)
+            return;
+        this.setData({ moodSubmitting: true });
+        try {
+            const res = await (0, mood_1.recordMoodApi)({
+                dateKey: moodModalDateKey,
+                emotionScore: Math.max(0, Math.min(100, Math.round(moodDraftScore))),
+                diary: (moodDraftDiary || '').trim(),
+            });
+            if (res.success) {
+                wx.showToast({ title: '已保存', icon: 'success' });
+                this.setData({ showMoodModal: false });
+                await this.loadMood();
+            }
+            else {
+                wx.showToast({ title: '保存失败', icon: 'none' });
+            }
+        }
+        catch (_a) {
+            wx.showToast({ title: '保存失败', icon: 'none' });
+        }
+        finally {
+            this.setData({ moodSubmitting: false });
+        }
     },
     goPoints() {
         wx.navigateTo({ url: '/pages/point-records/point-records' });
@@ -71,7 +268,6 @@ Page({
     closeSettings() {
         this.setData({ showSettings: false });
     },
-    noop() { },
     goReports() {
         this.setData({ showSettings: false });
         wx.navigateTo({ url: '/pages/report-list/report-list' });

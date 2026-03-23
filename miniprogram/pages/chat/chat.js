@@ -6,27 +6,34 @@ const persona_1 = require("../../stores/persona");
 const rootTab_1 = require("../../stores/rootTab");
 const auth_guard_1 = require("../../utils/auth-guard");
 const persona_2 = require("../../api/persona");
+const resource_1 = require("../../utils/resource");
+const default_digital_persona_1 = require("../../constants/default-digital-persona");
 const chat_1 = require("../../api/chat");
 const task_1 = require("../../api/task");
 const common_1 = require("../../utils/common");
-const resource_1 = require("../../utils/resource");
-const default_digital_persona_1 = require("../../constants/default-digital-persona");
+const report_storage_1 = require("../../utils/report-storage");
 const MODE = 'Chat';
+/** 与 vue3-src/views/ChatPage.vue dialogHeight 计算一致 */
 const DIALOG_DIGITAL_RESERVE_PX = 294;
 const DIALOG_BOTTOM_SPACING_PX = 20;
 const DIALOG_EXTRA_SPACING_PX = 40;
+/** 与 ChatDialog.vue .expanded-content 默认 280px 一致，避免消息少时框体缩成一条气泡高 */
 const DIALOG_MIN_PX = 280;
 function computeDialogHeightPx(middleSectionHeight, windowHeight) {
     const wh = Number.isFinite(windowHeight) && windowHeight > 0 ? windowHeight : 667;
     const fallback = Math.max(DIALOG_MIN_PX, Math.round(wh * 0.52));
     if (!Number.isFinite(middleSectionHeight) || middleSectionHeight <= 0)
         return fallback;
-    const byHuman = middleSectionHeight - DIALOG_DIGITAL_RESERVE_PX - DIALOG_BOTTOM_SPACING_PX - DIALOG_EXTRA_SPACING_PX;
+    const byHuman = middleSectionHeight -
+        DIALOG_DIGITAL_RESERVE_PX -
+        DIALOG_BOTTOM_SPACING_PX -
+        DIALOG_EXTRA_SPACING_PX;
     const byPct = middleSectionHeight * 0.7;
     return Math.max(DIALOG_MIN_PX, Math.round(Math.max(byHuman, byPct)));
 }
 Page({
     data: {
+        /** 与 vue3-src/views/ChatPage.vue defaultWelcomeWords 一致，idle 态固定展示 */
         defaultWelcomeMessage: '在这里，你的每一份心事都将被温柔倾听，每一份困扰都能被悉心疏解。点击「聊愈」，选择你的专属 AI 伙伴吧~',
         chatMode: 'idle',
         messages: [],
@@ -38,8 +45,6 @@ Page({
         agentListError: '',
         agentSelected: '',
         isGeneratingReport: false,
-        showReportModal: false,
-        reportPayload: null,
         canGenerateReport: false,
         scrollIntoView: '',
         canSend: false,
@@ -55,20 +60,30 @@ Page({
     onLoad() {
         (0, default_digital_persona_1.applyDefaultDigitalPersonaForChat)();
         this.syncDigitalPortraitUrl();
-        this.engine = new chat_engine_1.ChatEngine(() => this.flushMessages());
-        this.durationTimer = null;
-        this.timerStartMs = 0;
-        this.hasReportedChatDuration = false;
-        this._layoutTimer = null;
-        this._winResizeHandler = () => {
+        const self = this;
+        self.engine = new chat_engine_1.ChatEngine(() => this.flushMessages());
+        self.durationTimer = null;
+        self.timerStartMs = 0;
+        self.hasReportedChatDuration = false;
+        self._layoutTimer = null;
+        self._winResizeHandler = () => {
             this.scheduleUpdateTextLayout();
         };
-        wx.onWindowResize(this._winResizeHandler);
+        wx.onWindowResize(self._winResizeHandler);
     },
     onReady() {
         this.scheduleUpdateTextLayout();
     },
     onShow() {
+        try {
+            if (wx.getStorageSync(report_storage_1.REPORT_FLOW_DONE_KEY)) {
+                wx.removeStorageSync(report_storage_1.REPORT_FLOW_DONE_KEY);
+                this.finishReportAfterView();
+            }
+        }
+        catch (_a) {
+            /* ignore */
+        }
         (0, auth_guard_1.ensureSessionOnShow)().then((ok) => {
             var _a;
             if (!ok)
@@ -83,31 +98,33 @@ Page({
     },
     onUnload() {
         var _a;
-        if (this._layoutTimer) {
-            clearTimeout(this._layoutTimer);
-            this._layoutTimer = null;
+        const self = this;
+        if (self._layoutTimer) {
+            clearTimeout(self._layoutTimer);
+            self._layoutTimer = null;
         }
-        if (this._winResizeHandler) {
-            wx.offWindowResize(this._winResizeHandler);
-            this._winResizeHandler = undefined;
+        if (self._winResizeHandler) {
+            wx.offWindowResize(self._winResizeHandler);
+            self._winResizeHandler = undefined;
         }
-        ;
-        (_a = this.engine) === null || _a === void 0 ? void 0 : _a.cleanup();
+        (_a = self.engine) === null || _a === void 0 ? void 0 : _a.cleanup();
         this.clearDurationTimer();
     },
     scheduleUpdateTextLayout() {
-        if (this._layoutTimer)
-            clearTimeout(this._layoutTimer);
-        this._layoutTimer = setTimeout(() => {
-            this._layoutTimer = null;
+        const self = this;
+        if (self._layoutTimer)
+            clearTimeout(self._layoutTimer);
+        self._layoutTimer = setTimeout(() => {
+            self._layoutTimer = null;
             this.updateTextLayout();
         }, 48);
     },
     updateTextLayout() {
+        var _a;
         if (this.data.chatMode !== 'text')
             return;
         const win = typeof wx.getWindowInfo === 'function' ? wx.getWindowInfo() : wx.getSystemInfoSync();
-        const windowHeight = win.windowHeight ?? 667;
+        const windowHeight = (_a = win.windowHeight) !== null && _a !== void 0 ? _a : 667;
         wx.createSelectorQuery()
             .select('.middle-section--text')
             .boundingClientRect((rect) => {
@@ -132,13 +149,18 @@ Page({
         const valid = messages.filter((m) => !m.isPending);
         return valid.length >= 2;
     },
-    onSheetTouchMove() { },
+    onSheetTouchMove() {
+        /* 阻止蒙层滑动穿透底层页面 */
+    },
     async loadAgentList() {
         this.setData({ agentListLoading: true, agentListError: '' });
         try {
             const res = await (0, persona_2.getAgentPersonaList)('Chat');
             const raw = (res && res.data) || [];
-            const list = raw.map((p) => (Object.assign(Object.assign({}, p), { _iconUrl: p.icon ? (0, resource_1.getImageUrl)(p.icon) : '' })));
+            const list = raw.map((p) => ({
+                ...p,
+                _iconUrl: p.icon ? (0, resource_1.getImageUrl)(p.icon) : '',
+            }));
             let sel = persona_1.personaStore.getAgentPersonaId(MODE) || '';
             if (sel && !list.some((x) => x.id === sel))
                 sel = '';
@@ -319,11 +341,9 @@ Page({
             });
             const reportResponse = (_a = raw.data) !== null && _a !== void 0 ? _a : raw;
             eng.cleanup();
-            this.setData({
-                isGeneratingReport: false,
-                reportPayload: reportResponse,
-                showReportModal: true,
-            });
+            this.setData({ isGeneratingReport: false });
+            (0, report_storage_1.writeReportDetailPayload)({ report: reportResponse, from: 'chat' });
+            wx.navigateTo({ url: '/pages/report-detail/report-detail?from=chat' });
         }
         catch (e) {
             (0, common_1.printError)('[chat] report', e);
@@ -331,15 +351,13 @@ Page({
             wx.showToast({ title: '生成报告失败', icon: 'none' });
         }
     },
-    onReportConfirm() {
+    finishReportAfterView() {
         var _a;
         ;
         (_a = this.engine) === null || _a === void 0 ? void 0 : _a.resetConversation();
         this.clearDurationTimer();
         rootTab_1.rootTabStore.showTabs();
         this.setData({
-            showReportModal: false,
-            reportPayload: null,
             chatMode: 'idle',
             messages: [],
             canGenerateReport: false,

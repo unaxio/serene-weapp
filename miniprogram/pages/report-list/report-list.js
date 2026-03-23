@@ -2,6 +2,7 @@
 Object.defineProperty(exports, "__esModule", { value: true });
 const report_1 = require("../../api/report");
 const auth_guard_1 = require("../../utils/auth-guard");
+const report_storage_1 = require("../../utils/report-storage");
 function formatDate(iso) {
     if (!iso)
         return '';
@@ -33,8 +34,6 @@ Page({
         pageSize: 10,
         loading: true,
         loadingMore: false,
-        showModal: false,
-        modalReport: null,
     },
     onLoad() {
         (0, auth_guard_1.ensureSessionOnShow)().then((ok) => {
@@ -85,9 +84,7 @@ Page({
         const item = this.data.items[index];
         if (!item)
             return;
-        this.setData({ modalReport: itemToReport(item), showModal: true });
-    },
-    closeModal() {
-        this.setData({ showModal: false, modalReport: null });
+        (0, report_storage_1.writeReportDetailPayload)({ report: itemToReport(item), from: 'list' });
+        wx.navigateTo({ url: '/pages/report-detail/report-detail?from=list' });
     },
 });

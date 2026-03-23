@@ -6,8 +6,8 @@ export interface OnceAssessReportResponse {
   emotionScore?: string
   keywords?: string
   keywordList?: string[]
-  behaviorAdvice?: string
-  cognitionAdvice?: string
+  behaviorAdvice?: string | string[]
+  cognitionAdvice?: string | string[]
   personalityType?: string
   summary?: string
   coreTraits?: string

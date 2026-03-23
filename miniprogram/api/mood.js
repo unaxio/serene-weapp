@@ -3,7 +3,7 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.getMoodAll = void 0;
+exports.recordMoodApi = exports.getMoodAll = void 0;
 const request_1 = __importDefault(require("../utils/request"));
 const common_1 = require("../utils/common");
 async function getMoodAll() {
@@ -25,3 +25,29 @@ async function getMoodAll() {
     }
 }
 exports.getMoodAll = getMoodAll;
+/**
+ * 记录心情（upsert），与 vue3-src/api/mood.ts recordMoodApi 一致
+ * POST /mood/record
+ */
+async function recordMoodApi(params) {
+    try {
+        const response = await request_1.default.post('/mood/record', {
+            dateKey: params.dateKey,
+            emotionScore: params.emotionScore,
+            diary: params.diary,
+        });
+        if (response && typeof response === 'object' && 'statusCode' in response) {
+            const r = response;
+            return {
+                success: r.statusCode === 200,
+                data: r.data,
+            };
+        }
+        return { success: true, data: response };
+    }
+    catch (error) {
+        (0, common_1.printError)('[API] recordMoodApi', error);
+        return { success: false };
+    }
+}
+exports.recordMoodApi = recordMoodApi;

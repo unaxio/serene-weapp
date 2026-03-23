@@ -13,6 +13,7 @@ import type { AgentPersona } from '../../types/persona'
 
 type AgentPersonaRow = AgentPersona & { _iconUrl?: string }
 import type { OnceAssessReportResponse } from '../../types/report'
+import { writeReportDetailPayload, REPORT_FLOW_DONE_KEY } from '../../utils/report-storage'
 import type { ChatMessageView } from '../../services/chat-engine'
 
 const MODE = 'Chat'
@@ -64,8 +65,6 @@ Page({
     agentListError: '',
     agentSelected: '',
     isGeneratingReport: false,
-    showReportModal: false,
-    reportPayload: null as OnceAssessReportResponse | null,
     canGenerateReport: false,
     scrollIntoView: '',
     canSend: false,
@@ -100,6 +99,14 @@ Page({
   },
 
   onShow() {
+    try {
+      if (wx.getStorageSync(REPORT_FLOW_DONE_KEY)) {
+        wx.removeStorageSync(REPORT_FLOW_DONE_KEY)
+        this.finishReportAfterView()
+      }
+    } catch {
+      /* ignore */
+    }
     ensureSessionOnShow().then((ok) => {
       if (!ok) return
       const uid = userInfoStore.userInfo?.id || ''
@@ -352,15 +359,11 @@ Page({
         durationInSeconds,
         agentPersonaId,
       })
-      const reportResponse =
-        (raw as { data?: OnceAssessReportResponse }).data ??
-        (raw as unknown as OnceAssessReportResponse)
+      const reportResponse = (raw as { data?: OnceAssessReportResponse }).data ?? raw
       eng.cleanup()
-      this.setData({
-        isGeneratingReport: false,
-        reportPayload: reportResponse,
-        showReportModal: true,
-      })
+      this.setData({ isGeneratingReport: false })
+      writeReportDetailPayload({ report: reportResponse as OnceAssessReportResponse, from: 'chat' })
+      wx.navigateTo({ url: '/pages/report-detail/report-detail?from=chat' })
     } catch (e) {
       printError('[chat] report', e)
       this.setData({ isGeneratingReport: false })
@@ -368,13 +371,11 @@ Page({
     }
   },
 
-  onReportConfirm() {
+  finishReportAfterView() {
     ;(this as unknown as ChatPageThis).engine?.resetConversation()
     this.clearDurationTimer()
     rootTabStore.showTabs()
     this.setData({
-      showReportModal: false,
-      reportPayload: null,
       chatMode: 'idle',
       messages: [],
       canGenerateReport: false,

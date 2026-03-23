@@ -60,11 +60,13 @@
     </view>
   </view>
 
-  <view class="gen-mask" wx:if="{{ isGeneratingReport }}">
-    <text class="gen-text">正在生成报告...</text>
+  <view class="gen-overlay" wx:if="{{ isGeneratingReport }}">
+    <view class="gen-card">
+      <view class="gen-spinner"></view>
+      <text class="gen-title">正在生成报告</text>
+      <text class="gen-sub">AI 正在整理本次对话的情绪洞察，请稍候片刻</text>
+    </view>
   </view>
-
-  <report-modal visible="{{ showReportModal }}" report="{{ reportPayload }}" bind:confirm="onReportConfirm" />
 
   <!-- 文字对话：中间区占满 header/footer 之间，聊天框 absolute 叠在人像上，仅 scroll-view 滚动 -->
   <view class="content-area content-area--text" wx:if="{{ chatMode === 'text' }}">

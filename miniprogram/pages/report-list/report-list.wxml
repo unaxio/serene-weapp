@@ -17,5 +17,4 @@
     </view>
     <view class="more" wx:if="{{ loadingMore }}">加载更多...</view>
   </scroll-view>
-  <report-modal visible="{{ showModal }}" report="{{ modalReport }}" bind:confirm="closeModal" />
 </view>

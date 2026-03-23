@@ -11,19 +11,23 @@ function formatTime(seconds) {
     const secs = s % 60;
     return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
 }
+/** 与右上角胶囊垂直居中对齐：padding-top = capsuleMidY - backBtnHalfHeight */
 function computeAppBarPaddingTopPx(backButtonRpx = 64) {
+    var _a;
     try {
-        const sys = typeof wx.getWindowInfo === 'function' ? wx.getWindowInfo() : wx.getSystemInfoSync();
+        const sys = typeof wx.getWindowInfo === 'function'
+            ? wx.getWindowInfo()
+            : wx.getSystemInfoSync();
         const ww = sys.windowWidth || 375;
         const menu = wx.getMenuButtonBoundingClientRect();
         const backPx = (backButtonRpx * ww) / 750;
         if (menu.height > 0) {
             return Math.round(menu.top + menu.height / 2 - backPx / 2);
         }
-        const sb = sys.statusBarHeight ?? 20;
+        const sb = (_a = sys.statusBarHeight) !== null && _a !== void 0 ? _a : 20;
         return Math.round(sb + 4);
     }
-    catch (_a) {
+    catch (_b) {
         return 0;
     }
 }
@@ -47,8 +51,9 @@ Page({
             this.setData({ loading: false, error: '缺少资源 ID' });
             return;
         }
-        this._resourceId = id;
-        this._seekDragging = false;
+        const ext = this;
+        ext._resourceId = id;
+        ext._seekDragging = false;
         (0, auth_guard_1.ensureSessionOnShow)().then((ok) => {
             if (ok)
                 void this.load(id);
@@ -70,13 +75,16 @@ Page({
         this.destroyAudio();
     },
     destroyAudio() {
+        var _a, _b;
+        const ext = this;
         try {
-            var _a;
-            (_a = this.innerAudio) === null || _a === void 0 ? void 0 : _a.stop();
-            this.innerAudio === null || this.innerAudio === void 0 ? void 0 : this.innerAudio.destroy();
+            (_a = ext.innerAudio) === null || _a === void 0 ? void 0 : _a.stop();
+            (_b = ext.innerAudio) === null || _b === void 0 ? void 0 : _b.destroy();
         }
-        catch (_b) { }
-        this.innerAudio = undefined;
+        catch (_c) {
+            /* ignore */
+        }
+        ext.innerAudio = undefined;
     },
     onBack() {
         wx.navigateBack({ delta: 1 });
@@ -131,8 +139,9 @@ Page({
     },
     initAudio(url, fallbackDuration) {
         this.destroyAudio();
+        const ext = this;
         const ctx = wx.createInnerAudioContext();
-        this.innerAudio = ctx;
+        ext.innerAudio = ctx;
         ctx.src = url;
         ctx.onCanplay(() => {
             const dur = ctx.duration;
@@ -167,14 +176,17 @@ Page({
             try {
                 ctx.seek(0);
             }
-            catch (_a) { }
+            catch (_a) {
+                /* ignore */
+            }
         });
         ctx.onError((err) => {
             console.error('[relax-detail] audio', err);
         });
     },
     toggleAudio() {
-        const ctx = this.innerAudio;
+        const ext = this;
+        const ctx = ext.innerAudio;
         if (!ctx)
             return;
         if (this.data.playing) {
@@ -198,14 +210,17 @@ Page({
         const p = Number(e.detail.value);
         const dur = this.data.totalDuration;
         const t = dur > 0 ? (p / 100) * dur : 0;
-        const ctx = this.innerAudio;
+        const ext = this;
+        const ctx = ext.innerAudio;
         if (ctx && dur > 0) {
             try {
                 ctx.seek(t);
             }
-            catch (_a) { }
+            catch (_a) {
+                /* ignore */
+            }
         }
-        this._seekDragging = false;
+        ext._seekDragging = false;
         this.setData({
             progress: p,
             currentTimeStr: formatTime(t),

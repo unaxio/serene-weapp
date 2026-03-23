@@ -1,26 +1,49 @@
 .profile-page {
+  position: relative;
   min-height: 100vh;
-  background: #f7f8fa;
-  padding: 32rpx;
+  box-sizing: border-box;
+  background-color: #f5f7fa;
 }
 
-.user-row {
+.profile-page-bg {
+  position: fixed;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 0;
+  pointer-events: none;
+}
+
+.profile-shell {
+  position: relative;
+  z-index: 1;
+}
+
+.profile-inner {
+  max-width: 750rpx;
+  margin: 0 auto;
+  padding: 48rpx 32rpx calc(32rpx + env(safe-area-inset-bottom));
+  box-sizing: border-box;
+}
+
+/* 用户信息：对齐 ProfilePage.vue .user-info-section */
+.user-info-section {
+  position: relative;
   display: flex;
+  flex-direction: row;
   align-items: center;
-  background: #fff;
-  padding: 32rpx;
-  border-radius: 24rpx;
-  margin-bottom: 24rpx;
+  margin-bottom: 32rpx;
 }
 
 .avatar-wrap {
-  width: 120rpx;
-  height: 120rpx;
+  width: 108rpx;
+  height: 108rpx;
   border-radius: 50%;
   overflow: hidden;
   flex-shrink: 0;
-  margin-right: 24rpx;
-  background: #eee;
+  border: 4rpx solid #fff;
+  box-sizing: border-box;
 }
 
 .avatar {
@@ -31,90 +54,283 @@
 
 .user-meta {
   flex: 1;
+  margin-left: 24rpx;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
 }
 
 .line1 {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 16rpx;
-  margin-bottom: 12rpx;
 }
 
 .nick {
   font-size: 36rpx;
   font-weight: 600;
+  color: #1d2129;
 }
 
 .badge {
-  font-size: 22rpx;
-  color: #6b73ff;
-  background: #f0f1ff;
-  padding: 4rpx 12rpx;
-  border-radius: 8rpx;
+  font-size: 28rpx;
+  font-weight: 500;
+  color: #40326e;
+  padding: 0 20rpx;
+  height: 44rpx;
+  line-height: 40rpx;
+  border-radius: 22rpx;
+  border: 2rpx solid #fff;
+  background: linear-gradient(90deg, #dde7fb 0%, #eaf0fe 100%);
+  box-sizing: border-box;
 }
 
-.points-btn {
+.points-row {
   display: flex;
   align-items: center;
-  gap: 8rpx;
-  background: transparent;
-  border: none;
-  padding: 0;
+  margin-top: 12rpx;
   font-size: 28rpx;
-  color: #4e5969;
+  color: inherit;
+}
+
+.points-row--hover {
+  opacity: 0.85;
 }
 
 .leaf {
-  width: 36rpx;
-  height: 36rpx;
+  width: 28rpx;
+  height: 28rpx;
+  margin-right: 8rpx;
 }
 
 .settings-btn {
-  font-size: 26rpx;
-  padding: 12rpx 24rpx;
-  background: #f2f3f5;
+  position: absolute;
+  top: 0;
+  right: 0;
+  padding: 8rpx 16rpx;
+  font-size: 28rpx;
+  color: #4e5969;
   border: none;
-  border-radius: 12rpx;
+  background: transparent;
 }
 
-.section {
+.settings-btn--hover {
+  opacity: 0.75;
+}
+
+/* 卡片 + 标题条：对齐 .profile-section */
+.profile-section {
+  position: relative;
+  width: 100%;
   background: #fff;
-  border-radius: 24rpx;
-  padding: 32rpx;
-  margin-bottom: 24rpx;
+  border-radius: 32rpx;
+  margin-bottom: 32rpx;
+  padding-bottom: 32rpx;
+  box-sizing: border-box;
+  min-height: 200rpx;
 }
 
-.section-title {
-  font-size: 30rpx;
+/* 与 ProfilePage.vue .section-title-wrapper / .section-title 一致（375 设计 1px≈2rpx） */
+.section-title-wrapper {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 332rpx;
+  height: 80rpx;
+  font-size: 32rpx;
   font-weight: 600;
-  margin-bottom: 16rpx;
+  color: #1d2129;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  box-sizing: border-box;
+  overflow: hidden;
+}
+
+.section-title-bg-img {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 0;
   display: block;
 }
 
-.mood-box {
+.section-title {
+  position: relative;
+  z-index: 1;
   display: flex;
-  flex-direction: column;
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-start;
+  width: 100%;
+  height: 100%;
+  padding-left: 24rpx;
+  box-sizing: border-box;
   gap: 12rpx;
 }
 
-.score {
+.section-title-icon {
+  width: 52rpx;
+  height: 56rpx;
+  flex-shrink: 0;
+  display: block;
+}
+
+.section-title-icon--history {
+  width: 60rpx;
+  height: 48rpx;
+}
+
+.section-title-label {
+  font-size: 32rpx;
+  font-weight: 600;
+  color: #1d2129;
+  line-height: 1.2;
+}
+
+.overview-body {
+  padding: 100rpx 32rpx 16rpx;
+  box-sizing: border-box;
+}
+
+.overview-inner {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 32rpx;
+  background: #f5f7fa;
+  padding: 16rpx 24rpx;
+  border-radius: 16rpx;
+}
+
+.overview-score-row {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 16rpx;
+  flex-shrink: 0;
+}
+
+.overview-mood-icon {
+  width: 60rpx;
+  height: 60rpx;
+}
+
+.overview-score-val {
   font-size: 48rpx;
-  font-weight: 700;
-  color: #6b73ff;
+  font-weight: 600;
+  color: #6962ff;
 }
 
-.mood-desc {
-  font-size: 26rpx;
-  color: #4e5969;
+.overview-desc {
+  flex: 1;
+  font-size: 28rpx;
+  color: #86909c;
   line-height: 1.5;
+  text-align: left;
 }
 
-.empty,
-.hint {
-  font-size: 26rpx;
+.overview-empty {
+  font-size: 28rpx;
   color: #86909c;
 }
 
+/* 日历：对齐 Calendar.vue */
+.calendar-wrap {
+  padding: 100rpx 32rpx 16rpx;
+  box-sizing: border-box;
+}
+
+.calendar-header {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 40rpx;
+  padding: 0 8rpx;
+}
+
+.cal-nav {
+  width: 64rpx;
+  height: 64rpx;
+  border-radius: 50%;
+  background: #f5f7fa;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.cal-nav--hover {
+  background: #e5e7eb;
+}
+
+.cal-nav-arrow {
+  font-size: 36rpx;
+  color: #1d2129;
+  line-height: 1;
+  margin-top: -4rpx;
+}
+
+.cal-month-year {
+  font-size: 32rpx;
+  font-weight: 600;
+  color: #1d2129;
+}
+
+.weekday-row {
+  display: flex;
+  flex-direction: row;
+  margin-bottom: 24rpx;
+}
+
+.weekday-cell {
+  flex: 1;
+  text-align: center;
+  font-size: 28rpx;
+  font-weight: 500;
+  color: #86909c;
+  padding: 16rpx 0;
+}
+
+.calendar-grid {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+}
+
+.cal-cell {
+  width: 14.285%;
+  aspect-ratio: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  position: relative;
+}
+
+.cal-cell--other {
+  opacity: 0.4;
+}
+
+.cal-cell--editable:active {
+  background: #f5f7fa;
+  border-radius: 8rpx;
+}
+
+.cal-day-num {
+  font-size: 28rpx;
+  color: #1d2129;
+}
+
+.cal-mood-icon {
+  width: 56rpx;
+  height: 56rpx;
+}
+
+/* 设置抽屉 */
 .drawer-mask {
   position: fixed;
   top: 0;
@@ -133,7 +349,7 @@
   max-width: 560rpx;
   height: 100%;
   background: #fff;
-  padding: calc(24rpx + env(safe-area-inset-top)) 24rpx 24rpx;
+  padding: calc(32rpx + env(safe-area-inset-top)) 32rpx 32rpx;
   box-sizing: border-box;
 }
 
@@ -142,7 +358,7 @@
   align-items: center;
   gap: 16rpx;
   margin-bottom: 32rpx;
-  font-size: 32rpx;
+  font-size: 36rpx;
 }
 
 .drawer-title {
@@ -159,14 +375,24 @@
   font-size: 30rpx;
 }
 
+.drawer-item::after {
+  border: none;
+}
+
 .logout {
   margin-top: 48rpx;
   width: 100%;
-  padding: 24rpx;
-  background: #fee;
-  color: #c33;
+  padding: 28rpx;
+  background: #6962ff;
+  color: #fff;
   border: none;
-  border-radius: 16rpx;
+  border-radius: 24rpx;
+  font-size: 32rpx;
+  font-weight: 500;
+}
+
+.logout::after {
+  border: none;
 }
 
 .pwd-mask {
@@ -221,4 +447,161 @@
 
 .pwd-actions button {
   flex: 1;
+}
+
+/* 心情弹窗 MoodEditModal */
+.mood-modal-root {
+  position: fixed;
+  left: 0;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  z-index: 9100;
+}
+
+.mood-modal-mask {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.5);
+}
+
+.mood-modal-panel {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: 86%;
+  max-width: 640rpx;
+  max-height: 85vh;
+  overflow-y: auto;
+  overflow-x: hidden;
+  -webkit-overflow-scrolling: touch;
+  background: #fff;
+  border-radius: 24rpx;
+  /* 右侧略多留一点，避免系统滚动条与内容、滑块数值挤在一起 */
+  padding: 40rpx 36rpx 32rpx 32rpx;
+  box-sizing: border-box;
+}
+
+.mood-modal-title {
+  display: block;
+  font-size: 34rpx;
+  font-weight: 600;
+  color: #1d2129;
+  margin-bottom: 32rpx;
+  text-align: center;
+}
+
+.mood-presets {
+  display: flex;
+  flex-direction: row;
+  justify-content: space-between;
+  gap: 16rpx;
+  margin-bottom: 32rpx;
+}
+
+.mood-preset {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 16rpx 8rpx;
+  border-radius: 24rpx;
+}
+
+.mood-preset--on .mood-preset-label {
+  color: #6962ff;
+  font-weight: 500;
+}
+
+.mood-preset-img {
+  width: 96rpx;
+  height: 96rpx;
+}
+
+.mood-preset:not(.mood-preset--on) .mood-preset-img {
+  opacity: 0.65;
+  filter: grayscale(100%);
+}
+
+.mood-preset-label {
+  font-size: 24rpx;
+  color: #86909c;
+  margin-top: 8rpx;
+}
+
+.mood-slider-row {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 24rpx;
+  margin-bottom: 32rpx;
+  padding-right: 4rpx;
+  box-sizing: border-box;
+}
+
+.mood-slider {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+}
+
+/* 对齐 MoodEditModal.vue .slider-value，避免原生 show-value 贴死右边缘 */
+.mood-slider-val {
+  flex-shrink: 0;
+  min-width: 56rpx;
+  font-size: 30rpx;
+  font-weight: 600;
+  color: #6962ff;
+  text-align: right;
+  line-height: 1;
+}
+
+.mood-textarea {
+  width: 100%;
+  min-height: 160rpx;
+  padding: 24rpx;
+  margin-bottom: 32rpx;
+  font-size: 28rpx;
+  color: #1d2129;
+  border: 2rpx solid #e5e7eb;
+  border-radius: 16rpx;
+  box-sizing: border-box;
+}
+
+.mood-textarea-ph {
+  color: #86909c;
+}
+
+.mood-modal-actions {
+  display: flex;
+  flex-direction: row;
+  gap: 24rpx;
+}
+
+.mood-btn {
+  flex: 1;
+  height: 88rpx;
+  line-height: 88rpx;
+  text-align: center;
+  border-radius: 24rpx;
+  font-size: 32rpx;
+  font-weight: 500;
+}
+
+.mood-btn--cancel {
+  background: #f2f3f5;
+  color: #4e5969;
+}
+
+.mood-btn--ok {
+  background: #6962ff;
+  color: #fff;
+}
+
+.mood-btn--disabled {
+  opacity: 0.55;
 }

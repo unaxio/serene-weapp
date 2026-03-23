@@ -1,0 +1,91 @@
+<view class="report-page">
+  <image class="report-bg" src="/assets/images/content_bg.png" mode="aspectFill" />
+  <view class="report-shell">
+    <scroll-view scroll-y class="report-scroll" enhanced show-scrollbar="{{ false }}">
+      <view class="overview">
+        <view class="title-badge">
+          <image class="title-badge-avatar" src="/assets/images/default_avatar.png" mode="aspectFill" />
+          <text class="title-badge-text">{{ labels.title }}</text>
+        </view>
+        <text class="overview-sub">{{ labels.subtitle }}</text>
+        <text class="overview-score {{ displayValueClass }}" wx:if="{{ displayValue }}">{{ displayValue }}</text>
+        <view class="overview-meta">
+          <text>{{ labels.chatPrefix }}</text>
+          <text class="hl">{{ conversationCount }}</text>
+          <text>{{ labels.durationPrefix }}</text>
+          <text class="hl">{{ durationMinutes }}</text>
+          <text>{{ labels.minutesSuffix }}</text>
+        </view>
+      </view>
+
+      <view class="panel">
+        <view class="panel-head">
+          <view class="panel-indicator"></view>
+          <text class="panel-title">{{ keywordTitle }}</text>
+        </view>
+        <view wx:if="{{ !hasKeywordCloud }}" class="keyword-empty">{{ noKeywordsText }}</view>
+        <view wx:else class="wordcloud-box">
+          <view
+            wx:for="{{ wordCloudItems }}"
+            wx:for-item="w"
+            wx:key="text"
+            class="wordcloud-word"
+            style="left: {{ w.left }}%; top: {{ w.top }}%; font-size: {{ w.fontSize }}rpx; color: {{ w.color }}; z-index: {{ w.zIndex }};"
+          >
+            {{ w.text }}
+          </view>
+        </view>
+      </view>
+
+      <view wx:if="{{ showSummaryNormal || showSummaryMulti }}" class="panel">
+        <view class="panel-head">
+          <view class="panel-indicator"></view>
+          <text class="panel-title">{{ summaryPanelTitle }}</text>
+        </view>
+        <view wx:if="{{ showSummaryNormal }}" class="summary-box">{{ summaryText }}</view>
+        <block wx:if="{{ showSummaryMulti }}">
+          <view wx:for="{{ summaryBlocks }}" wx:for-index="si" wx:key="si" class="summary-block">
+            <view class="summary-block-title">{{ item.title }}</view>
+            <text class="summary-block-body">{{ item.text }}</text>
+          </view>
+        </block>
+      </view>
+
+      <view wx:for="{{ customSummaries }}" wx:for-index="ci" wx:key="ci" class="panel">
+        <view class="panel-head">
+          <view class="panel-indicator"></view>
+          <text class="panel-title">{{ item.title }}</text>
+        </view>
+        <view class="summary-box">{{ item.content }}</view>
+      </view>
+
+      <view wx:if="{{ showRecommendations }}" class="panel">
+        <view class="panel-head">
+          <view class="panel-indicator"></view>
+          <text class="panel-title">{{ recTitle }}</text>
+        </view>
+        <view class="rec-card">
+          <view class="rec-head">
+            <image class="rec-icon" src="/assets/images/icon_task_chat.png" mode="aspectFit" />
+            <text>{{ labels.cognitionTitle }}</text>
+          </view>
+          <text wx:for="{{ cognitionLines }}" wx:for-item="line" wx:key="*this" class="rec-line">{{ line }}</text>
+        </view>
+        <view class="rec-card">
+          <view class="rec-head">
+            <image class="rec-icon" src="/assets/images/icon_task_custom.png" mode="aspectFit" />
+            <text>{{ labels.behaviorTitle }}</text>
+          </view>
+          <text wx:for="{{ behaviorLines }}" wx:for-item="line" wx:key="*this" class="rec-line">{{ line }}</text>
+        </view>
+      </view>
+
+      <view class="scroll-bottom-spacer"></view>
+    </scroll-view>
+
+    <view class="report-footer safe-bottom">
+      <view class="btn-outline" bindtap="onDownloadTap">{{ labels.downloadButtonText }}</view>
+      <view class="btn-primary" bindtap="onDoneTap">{{ labels.closeReportButtonText }}</view>
+    </view>
+  </view>
+</view>

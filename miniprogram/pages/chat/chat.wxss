@@ -341,22 +341,62 @@ page {
   color: rgba(255, 255, 255, 0.85);
 }
 
-.gen-mask {
+.gen-overlay {
   position: fixed;
   top: 0;
   left: 0;
   right: 0;
   bottom: 0;
-  background: rgba(255, 255, 255, 0.75);
-  z-index: 9500;
+  z-index: 9600;
+  background: rgba(245, 247, 250, 0.94);
   display: flex;
   align-items: center;
   justify-content: center;
+  padding: 48rpx;
+  box-sizing: border-box;
 }
 
-.gen-text {
-  font-size: 30rpx;
-  color: #333;
+.gen-card {
+  width: 100%;
+  max-width: 560rpx;
+  padding: 56rpx 40rpx 48rpx;
+  background: #fff;
+  border-radius: 24rpx;
+  box-shadow: 0 16rpx 48rpx rgba(53, 90, 255, 0.1);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  box-sizing: border-box;
+}
+
+.gen-spinner {
+  width: 64rpx;
+  height: 64rpx;
+  border: 6rpx solid #e8eaf0;
+  border-top-color: #6962ff;
+  border-radius: 50%;
+  margin-bottom: 32rpx;
+  animation: gen-spin 0.88s linear infinite;
+}
+
+@keyframes gen-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.gen-title {
+  font-size: 34rpx;
+  font-weight: 600;
+  color: #1d2129;
+  margin-bottom: 16rpx;
+}
+
+.gen-sub {
+  font-size: 26rpx;
+  color: #86909c;
+  text-align: center;
+  line-height: 1.55;
 }
 
 .content {

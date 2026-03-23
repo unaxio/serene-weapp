@@ -1,6 +1,6 @@
 "use strict";
 var __importDefault = (this && this.__importDefault) || function (mod) {
-    return (mod && mod.__esModule) ? mod : { default: mod };
+    return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.setTaskAlarmSafe = exports.deleteTaskSafe = exports.isApiSuccess = exports.setTaskAlarmApi = exports.updateTaskTemplateApi = exports.createTaskTemplateApi = exports.checkinTaskApi = exports.deleteTaskById = exports.getTaskList = void 0;

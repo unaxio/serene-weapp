@@ -35,3 +35,34 @@ export async function getMoodAll(): Promise<{
     return { success: false, data: null }
   }
 }
+
+/**
+ * 记录心情（upsert），与 vue3-src/api/mood.ts recordMoodApi 一致
+ * POST /mood/record
+ */
+export async function recordMoodApi(params: {
+  dateKey: string
+  emotionScore?: number
+  diary?: string
+}): Promise<{ success: boolean; data?: MoodItem }> {
+  try {
+    const response = await request.post<
+      MoodItem & { statusCode?: number; data?: MoodItem; message?: string }
+    >('/mood/record', {
+      dateKey: params.dateKey,
+      emotionScore: params.emotionScore,
+      diary: params.diary,
+    })
+    if (response && typeof response === 'object' && 'statusCode' in response) {
+      const r = response as { statusCode?: number; data?: MoodItem }
+      return {
+        success: r.statusCode === 200,
+        data: r.data,
+      }
+    }
+    return { success: true, data: response as MoodItem }
+  } catch (error) {
+    printError('[API] recordMoodApi', error)
+    return { success: false }
+  }
+}

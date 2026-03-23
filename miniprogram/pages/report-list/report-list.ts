@@ -2,6 +2,7 @@ import { getConversationReport } from '../../api/report'
 import type { ConversationReportItem } from '../../api/report'
 import type { OnceAssessReportResponse } from '../../types/report'
 import { ensureSessionOnShow } from '../../utils/auth-guard'
+import { writeReportDetailPayload } from '../../utils/report-storage'
 
 function formatDate(iso: string) {
   if (!iso) return ''
@@ -83,10 +84,7 @@ Page({
     const index = Number((e.currentTarget.dataset as { index?: string }).index)
     const item = this.data.items[index]
     if (!item) return
-    this.setData({ modalReport: itemToReport(item), showModal: true })
-  },
-
-  closeModal() {
-    this.setData({ showModal: false, modalReport: null })
+    writeReportDetailPayload({ report: itemToReport(item), from: 'list' })
+    wx.navigateTo({ url: '/pages/report-detail/report-detail?from=list' })
   },
 })

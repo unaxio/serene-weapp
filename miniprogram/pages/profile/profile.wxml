@@ -1,33 +1,105 @@
 <view class="profile-page">
-  <view class="user-row">
-    <view class="avatar-wrap">
-      <image class="avatar" src="/assets/images/default_avatar.png" mode="aspectFill" />
-    </view>
-    <view class="user-meta">
-      <view class="line1">
-        <text class="nick">{{ nickName }}</text>
-        <text class="badge">{{ badgeText }}</text>
+  <image class="profile-page-bg" src="/assets/images/content_bg.png" mode="aspectFill" />
+  <view class="profile-shell">
+  <view class="profile-inner">
+    <view class="user-info-section">
+      <view class="avatar-wrap">
+        <image class="avatar" src="/assets/images/default_avatar.png" mode="aspectFill" />
       </view>
-      <button class="points-btn" bindtap="goPoints">
-        <image class="leaf" src="/assets/images/leaf.png" mode="widthFix" />
-        <text>疗愈值: {{ points }}</text>
-      </button>
+      <view class="user-meta">
+        <view class="line1">
+          <text class="nick">{{ nickName }}</text>
+          <text class="badge">{{ badgeText }}</text>
+        </view>
+        <view class="points-row" bindtap="goPoints" hover-class="points-row--hover" hover-stay-time="80">
+          <image class="leaf" src="/assets/images/leaf.png" mode="widthFix" />
+          <text>疗愈值: {{ points }}</text>
+        </view>
+      </view>
+      <view class="settings-btn" bindtap="openSettings" hover-class="settings-btn--hover" hover-stay-time="80">
+        <text>设置</text>
+      </view>
     </view>
-    <button class="settings-btn" bindtap="openSettings">设置</button>
-  </view>
 
-  <view class="section">
-    <text class="section-title">今日情绪评分</text>
-    <view class="mood-box" wx:if="{{ moodScore !== null }}">
-      <text class="score">{{ moodScore }}</text>
-      <text class="mood-desc">{{ moodDesc }}</text>
+    <view class="profile-section overview-section">
+      <view class="section-title-wrapper">
+        <image
+          class="section-title-bg-img"
+          src="/assets/images/profile_section_title.png"
+          mode="scaleToFill"
+        />
+        <view class="section-title section-title--overview">
+          <image
+            class="section-title-icon"
+            src="/assets/images/i_profile_overview.png"
+            mode="aspectFit"
+          />
+          <text class="section-title-label">今日情绪评分</text>
+        </view>
+      </view>
+      <view class="overview-body">
+        <view wx:if="{{ hasMoodOverview }}" class="overview-inner">
+          <view class="overview-score-row">
+            <image class="overview-mood-icon" src="{{ moodIconOverview }}" mode="aspectFit" />
+            <text class="overview-score-val">{{ moodScore }}</text>
+          </view>
+          <view class="overview-desc">
+            <text>{{ moodDesc }}</text>
+          </view>
+        </view>
+        <text wx:else class="overview-empty">还没有评分，快去聊愈吧～</text>
+      </view>
     </view>
-    <text wx:else class="empty">还没有评分，快去聊愈吧～</text>
-  </view>
 
-  <view class="section">
-    <text class="section-title">最近的心情</text>
-    <text class="hint">日历功能可在后续版本完善</text>
+    <view class="profile-section history-section">
+      <view class="section-title-wrapper">
+        <image
+          class="section-title-bg-img"
+          src="/assets/images/profile_section_title.png"
+          mode="scaleToFill"
+        />
+        <view class="section-title section-title--history">
+          <image
+            class="section-title-icon section-title-icon--history"
+            src="/assets/images/i_profile_mood.png"
+            mode="aspectFit"
+          />
+          <text class="section-title-label">最近的心情</text>
+        </view>
+      </view>
+      <view class="calendar-wrap">
+        <view class="calendar-header">
+          <view class="cal-nav" bindtap="prevCalendarMonth" hover-class="cal-nav--hover" hover-stay-time="80">
+            <text class="cal-nav-arrow">‹</text>
+          </view>
+          <text class="cal-month-year">{{ calendarMonthYear }}</text>
+          <view class="cal-nav" bindtap="nextCalendarMonth" hover-class="cal-nav--hover" hover-stay-time="80">
+            <text class="cal-nav-arrow">›</text>
+          </view>
+        </view>
+        <view class="weekday-row">
+          <text wx:for="{{ weekdayLabels }}" wx:key="*this" class="weekday-cell">{{ item }}</text>
+        </view>
+        <view class="calendar-grid">
+          <view
+            wx:for="{{ calendarDays }}"
+            wx:key="dateKey"
+            class="cal-cell {{ item.isCurrentMonth ? '' : 'cal-cell--other' }} {{ item.editable ? 'cal-cell--editable' : '' }}"
+            data-datekey="{{ item.dateKey }}"
+            data-editable="{{ item.editable }}"
+            bindtap="onCalendarCellTap"
+          >
+            <block wx:if="{{ !item.isCurrentMonth }}">
+              <text class="cal-day-num">{{ item.day }}</text>
+            </block>
+            <block wx:else>
+              <image wx:if="{{ item.showMoodIcon }}" class="cal-mood-icon" src="{{ item.moodIconPath }}" mode="aspectFit" />
+              <text wx:else class="cal-day-num">{{ item.day }}</text>
+            </block>
+          </view>
+        </view>
+      </view>
+    </view>
   </view>
 
   <view class="drawer-mask" wx:if="{{ showSettings }}" bindtap="closeSettings">
@@ -56,4 +128,61 @@
     </view>
   </view>
 
+  <!-- 记录心情：对齐 MoodEditModal.vue -->
+  <view class="mood-modal-root" wx:if="{{ showMoodModal }}" catchtouchmove="noop">
+    <view class="mood-modal-mask" bindtap="closeMoodModal"></view>
+    <view class="mood-modal-panel" catchtap="noop">
+      <text class="mood-modal-title">{{ moodModalTitle }}</text>
+
+      <view class="mood-presets">
+        <view
+          wx:for="{{ moodOptions }}"
+          wx:key="score"
+          class="mood-preset {{ moodHighlightScore === item.score ? 'mood-preset--on' : '' }}"
+          data-score="{{ item.score }}"
+          bindtap="onPickMoodPreset"
+        >
+          <image class="mood-preset-img" src="{{ item.src }}" mode="aspectFit" />
+          <text class="mood-preset-label">{{ item.label }}</text>
+        </view>
+      </view>
+
+      <view class="mood-slider-row">
+        <slider
+          class="mood-slider"
+          value="{{ moodDraftScore }}"
+          min="0"
+          max="100"
+          step="1"
+          activeColor="#6962ff"
+          backgroundColor="#e5e7eb"
+          block-color="#6962ff"
+          block-size="20"
+          bindchange="onMoodSliderChange"
+          bindchanging="onMoodSliderChange"
+        />
+        <text class="mood-slider-val">{{ moodDraftScore }}</text>
+      </view>
+
+      <textarea
+        class="mood-textarea"
+        value="{{ moodDraftDiary }}"
+        placeholder="有什么想说的话么？（选填）"
+        placeholder-class="mood-textarea-ph"
+        maxlength="2000"
+        bindinput="onMoodDiaryInput"
+      />
+
+      <view class="mood-modal-actions">
+        <view class="mood-btn mood-btn--cancel" bindtap="closeMoodModal">取消</view>
+        <view
+          class="mood-btn mood-btn--ok {{ moodSubmitting ? 'mood-btn--disabled' : '' }}"
+          bindtap="submitMoodModal"
+        >
+          {{ moodSubmitting ? '提交中…' : '确定' }}
+        </view>
+      </view>
+    </view>
+  </view>
+  </view>
 </view>

@@ -1,7 +1,5 @@
 {
   "navigationBarTitleText": "聊愈",
   "disableScroll": true,
-  "usingComponents": {
-    "report-modal": "/components/report-modal/report-modal"
-  }
+  "usingComponents": {}
 }
