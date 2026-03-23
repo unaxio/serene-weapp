@@ -5,6 +5,7 @@
     "pages/schedule/schedule",
     "pages/relax/relax",
     "pages/profile/profile",
+    "pages/settings/settings",
     "pages/report-list/report-list",
     "pages/report-detail/report-detail",
     "pages/point-records/point-records",

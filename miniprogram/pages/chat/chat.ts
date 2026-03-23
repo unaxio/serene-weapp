@@ -327,7 +327,7 @@ Page({
     }
     wx.showModal({
       title: '结束对话？',
-      content: '确认后将结束会话并生成情绪洞察报告。',
+      content: '点击「确认」将结束本次对话并生成您的评估报告。',
       confirmText: '确认',
       cancelText: '取消',
       success: (res) => {

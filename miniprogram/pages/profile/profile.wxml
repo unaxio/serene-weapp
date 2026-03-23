@@ -102,32 +102,6 @@
     </view>
   </view>
 
-  <view class="drawer-mask" wx:if="{{ showSettings }}" bindtap="closeSettings">
-    <view class="drawer" catchtap="noop">
-      <view class="drawer-head">
-        <text bindtap="closeSettings">‹</text>
-        <text class="drawer-title">设置</text>
-      </view>
-      <button class="drawer-item" bindtap="goReports">查看历史报告</button>
-      <button class="drawer-item" bindtap="openPwd">修改密码</button>
-      <button class="logout" bindtap="logout">退出登录</button>
-    </view>
-  </view>
-
-  <view class="pwd-mask" wx:if="{{ showPwd }}" catchtap="closePwd">
-    <view class="pwd-modal" catchtap="noop">
-      <text class="pwd-title">修改密码</text>
-      <input class="pwd-input" password placeholder="当前密码" value="{{ pwd0 }}" bindinput="onPwd0" />
-      <input class="pwd-input" password placeholder="新密码" value="{{ pwd1 }}" bindinput="onPwd1" />
-      <input class="pwd-input" password placeholder="确认新密码" value="{{ pwd2 }}" bindinput="onPwd2" />
-      <text class="pwd-err" wx:if="{{ pwdError }}">{{ pwdError }}</text>
-      <view class="pwd-actions">
-        <button bindtap="closePwd">取消</button>
-        <button bindtap="submitPwd" loading="{{ pwdLoading }}">确定</button>
-      </view>
-    </view>
-  </view>
-
   <!-- 记录心情：对齐 MoodEditModal.vue -->
   <view class="mood-modal-root" wx:if="{{ showMoodModal }}" catchtouchmove="noop">
     <view class="mood-modal-mask" bindtap="closeMoodModal"></view>

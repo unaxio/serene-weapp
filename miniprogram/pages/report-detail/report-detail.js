@@ -89,7 +89,9 @@ function hydrate(report, from) {
         : report.personalityType || report.emotionScore || '';
     const displayValueClass = scoreValueClass(String(displayValue));
     const keywords = resolveKeywords(report);
-    const wordCloudItems = (0, word_cloud_1.buildSimpleWordCloud)(keywords);
+    const wordCloud = (0, word_cloud_1.buildSimpleWordCloud)(keywords);
+    const wordCloudItems = wordCloud.items;
+    const wordCloudBoxHeight = wordCloud.boxHeightRpx;
     const hasNewSummary = Boolean(report.reportType && report.reportType !== 'normal' && !report.summary);
     const summaryText = (report.summary && report.summary.trim()) || '暂无总结';
     const showSummaryNormal = Boolean(report.summary && report.summary.trim()) && !hasNewSummary;
@@ -110,6 +112,7 @@ function hydrate(report, from) {
         noKeywordsText: labels.noKeywordsText,
         hasKeywordCloud: wordCloudItems.length > 0,
         wordCloudItems,
+        wordCloudBoxHeight,
         showSummaryNormal,
         summaryText,
         showSummaryMulti: hasNewSummary && summaryBlocks.length > 0,
@@ -135,6 +138,7 @@ Page({
         noKeywordsText: '',
         hasKeywordCloud: false,
         wordCloudItems: [],
+        wordCloudBoxHeight: 220,
         showSummaryNormal: false,
         summaryText: '',
         showSummaryMulti: false,

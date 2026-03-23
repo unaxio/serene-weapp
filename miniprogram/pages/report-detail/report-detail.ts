@@ -92,7 +92,9 @@ function hydrate(report: OnceAssessReportResponse, from: 'chat' | 'list') {
   const displayValueClass = scoreValueClass(String(displayValue))
 
   const keywords = resolveKeywords(report)
-  const wordCloudItems: WordCloudItem[] = buildSimpleWordCloud(keywords)
+  const wordCloud = buildSimpleWordCloud(keywords)
+  const wordCloudItems: WordCloudItem[] = wordCloud.items
+  const wordCloudBoxHeight = wordCloud.boxHeightRpx
 
   const hasNewSummary = Boolean(report.reportType && report.reportType !== 'normal' && !report.summary)
   const summaryText = (report.summary && report.summary.trim()) || '暂无总结'
@@ -123,6 +125,7 @@ function hydrate(report: OnceAssessReportResponse, from: 'chat' | 'list') {
     noKeywordsText: labels.noKeywordsText,
     hasKeywordCloud: wordCloudItems.length > 0,
     wordCloudItems,
+    wordCloudBoxHeight,
     showSummaryNormal,
     summaryText,
     showSummaryMulti: hasNewSummary && summaryBlocks.length > 0,
@@ -149,6 +152,7 @@ Page({
     noKeywordsText: '',
     hasKeywordCloud: false,
     wordCloudItems: [] as WordCloudItem[],
+    wordCloudBoxHeight: 220,
     showSummaryNormal: false,
     summaryText: '',
     showSummaryMulti: false,

@@ -64,7 +64,7 @@
     <view class="gen-card">
       <view class="gen-spinner"></view>
       <text class="gen-title">正在生成报告</text>
-      <text class="gen-sub">AI 正在整理本次对话的情绪洞察，请稍候片刻</text>
+      <text class="gen-sub">请稍候片刻</text>
     </view>
   </view>
 

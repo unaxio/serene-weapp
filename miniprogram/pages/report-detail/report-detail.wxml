@@ -24,7 +24,7 @@
           <text class="panel-title">{{ keywordTitle }}</text>
         </view>
         <view wx:if="{{ !hasKeywordCloud }}" class="keyword-empty">{{ noKeywordsText }}</view>
-        <view wx:else class="wordcloud-box">
+        <view wx:else class="wordcloud-box" style="height: {{ wordCloudBoxHeight }}rpx;">
           <view
             wx:for="{{ wordCloudItems }}"
             wx:for-item="w"
