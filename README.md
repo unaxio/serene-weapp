@@ -6,7 +6,7 @@
 
 - 从 **`vue3-src/`**（Vue3 + Pinia + Router + Naive UI）迁到 **`miniprogram/`** 微信**原生**（WXML/WXSS/TS/JSON），**不用** uni-app/Taro。
 - **逻辑**：Pinia → 无框架 **TS 单例**；网络 → **`wx.request`**；鉴权存储 → **`token` / `user_id`**（`wx.setStorageSync`）。
-- **本期已做**：登录 + 问卷壳、原生 **tabBar** 四页、聊愈（SSE）、报告列表 + 简化报告弹层（下载仅占位）、知行/疗愈/我的/子页的**可用骨架**。
+- **本期已做**：微信登录（`wx.login` → `/auth/wx_login` → `/auth/status`）+ 问卷壳、原生 **tabBar** 四页、聊愈（SSE）、报告列表 + 简化报告弹层（下载仅占位）、知行/疗愈/我的/子页的**可用骨架**。
 
 ## 目录与关键文件
 
@@ -17,12 +17,12 @@
 | 请求 | `miniprogram/utils/request.ts` | Bearer、业务 `statusCode`/`code` 与 Vue 版对齐 |
 | SSE | `miniprogram/utils/sse-wx.ts` | `enableChunked` + `onChunkReceived`，协议对齐原 `useSSE` |
 | 存储 | `miniprogram/constants/storage-keys.ts`、`utils/storage.ts` | `token`、`user_id` |
-| 用户态 | `miniprogram/stores/userinfo.ts` | 登录、`checkAuthStatus`、订阅通知 |
+| 用户态 | `miniprogram/stores/userinfo.ts` | `doWxLogin`、`checkAuthStatus`、订阅通知 |
 | 人设 | `miniprogram/stores/persona.ts`、`stores/rootTab.ts` | 本地 wx.storage；底栏显隐 |
 | 鉴权 | `miniprogram/utils/auth-guard.ts` | 启动鉴权、各页 `onShow` 防假登录 |
 | 聊天核心 | `miniprogram/services/chat-engine.ts` | 从 `useChat` 抽的状态机 + SSE |
 | API | `miniprogram/api/*.ts` | auth/chat/persona/report/resource/tag/task-list/points/mood 等 |
-| 组件 | `components/login-modal/*`、`questionnaire-modal/*`、`report-modal/*` | 登录、问卷、报告弹层 |
+| 组件 | `questionnaire-modal/*`、`report-modal/*` | 问卷、报告弹层 |
 | 数据 | `miniprogram/data/onboarding.ts` | 问卷题目（中文） |
 | 页面 | `pages/launcher`、`chat`、`schedule`、`relax`、`profile`、`report-list`、`point-records`、`relax-detail` | 见下节 |
 | 资源 | `miniprogram/assets/images/`、`assets/tab/` | 图、tab 占位 PNG |
@@ -30,7 +30,7 @@
 
 ## 页面与导航
 
-- **`pages/launcher/launcher`**：恢复 token → `checkAuthStatus` → 未登录弹 `login-modal`；需问卷则 `questionnaire-modal`；否则 `wx.switchTab` 到聊愈。
+- **`pages/launcher/launcher`**：恢复 token → `checkAuthStatus`；失败则静默 `wx.login` → `/auth/wx_login` → `/auth/status`；需问卷则 `questionnaire-modal`；否则 `wx.switchTab` 到聊愈。
 - **Tab（`app.json` tabBar）**：`chat` / `schedule` / `relax` / `profile`。
 - **子页**：`report-list`、`point-records`、`relax-detail`（`?id=`）。
 - **RootTabs.vue**：未迁 DOM，用 **原生 tabBar** 替代。

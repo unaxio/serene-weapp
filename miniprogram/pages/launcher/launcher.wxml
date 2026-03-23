@@ -6,6 +6,5 @@
   <view class="loading-mask" wx:if="{{ bootLoading }}">
     <text class="loading-text">加载中...</text>
   </view>
-  <login-modal visible="{{ showLogin }}" bind:success="onLoginSuccess" />
   <questionnaire-modal visible="{{ showQuestionnaire }}" bind:complete="onQuestionnaireComplete" />
 </view>

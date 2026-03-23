@@ -6,21 +6,23 @@ import { printError } from '../../utils/common'
 Page({
   data: {
     bootLoading: true,
-    showLogin: false,
     showQuestionnaire: false,
   },
 
   async onLoad() {
-    userInfoStore.restoreUserInfo()
+    // runInitialAuth 内已 restoreUserInfo，避免与旧逻辑一样连续 restore + 重复校验
     try {
       const ok = await runInitialAuth()
-      if (!ok) {
-        this.setData({ showLogin: true, bootLoading: false })
+      if (ok) {
+        this.afterAuth()
         return
       }
+      await userInfoStore.doWxLogin()
       this.afterAuth()
     } catch {
-      this.setData({ showLogin: true, bootLoading: false })
+      this.setData({ bootLoading: false })
+      const msg = userInfoStore.authError || '登录失败'
+      wx.showToast({ title: msg.length > 20 ? '登录失败' : msg, icon: 'none' })
     }
   },
 
@@ -28,16 +30,11 @@ Page({
     const needQ = userInfoStore.loggedIn && !userInfoStore.hasQuestionnaireResult
     this.setData({
       bootLoading: false,
-      showLogin: false,
       showQuestionnaire: needQ,
     })
     if (!needQ) {
       wx.switchTab({ url: '/pages/chat/chat' })
     }
-  },
-
-  onLoginSuccess() {
-    this.afterAuth()
   },
 
   async onQuestionnaireComplete(

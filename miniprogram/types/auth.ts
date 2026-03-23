@@ -1,50 +1,25 @@
-export interface AuthStatusResponse {
-  statusCode: number
-  message: string
-  data?: AuthUserData
-}
-
+/** /auth/status 中用户信息（字段随后端 toObject 可能增减） */
 export interface AuthUserData {
   id: string
-  points: number
-  username: string
-  role: string
-  ttl: number
+  points?: number
+  username?: string
+  role?: string
+  ttl?: number
   nickName?: string
   gender?: 'male' | 'female' | 'other' | 'secret'
   birthday?: string
   questionnaireResult?: unknown
+  agreementVersions?: Record<string, number>
 }
 
-export interface LoginRequest {
-  username: string
-  password: string
-}
-
-export interface LoginResponse {
-  statusCode: number
-  message: string
-  data?: LoginData
-}
-
-export interface LoginData {
-  id: string
-  points: number
-  username?: string
-  role?: string
-  access_token: string
-  nickName?: string
-  gender?: 'male' | 'female' | 'other' | 'secret'
-  birthday?: string
-}
-
-export interface RegisterRequest {
-  username: string
-  password: string
-  inviteCode: string
-}
-
-export interface RegisterResponse {
-  statusCode: number
+/** 兼容包装：{ statusCode, data } */
+export interface AuthStatusResponse {
+  statusCode?: number
   message?: string
+  data?: AuthUserData
+}
+
+/** wx_login 返回 */
+export interface WxLoginResponse {
+  access_token?: string
 }

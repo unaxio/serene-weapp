@@ -7,36 +7,34 @@ const common_1 = require("../../utils/common");
 Page({
     data: {
         bootLoading: true,
-        showLogin: false,
         showQuestionnaire: false,
     },
     async onLoad() {
-        userinfo_1.userInfoStore.restoreUserInfo();
+        // runInitialAuth 内已 restoreUserInfo，避免与旧逻辑一样连续 restore + 重复校验
         try {
             const ok = await (0, auth_guard_1.runInitialAuth)();
-            if (!ok) {
-                this.setData({ showLogin: true, bootLoading: false });
+            if (ok) {
+                this.afterAuth();
                 return;
             }
+            await userinfo_1.userInfoStore.doWxLogin();
             this.afterAuth();
         }
         catch (_a) {
-            this.setData({ showLogin: true, bootLoading: false });
+            this.setData({ bootLoading: false });
+            const msg = userinfo_1.userInfoStore.authError || '登录失败';
+            wx.showToast({ title: msg.length > 20 ? '登录失败' : msg, icon: 'none' });
         }
     },
     afterAuth() {
         const needQ = userinfo_1.userInfoStore.loggedIn && !userinfo_1.userInfoStore.hasQuestionnaireResult;
         this.setData({
             bootLoading: false,
-            showLogin: false,
             showQuestionnaire: needQ,
         });
         if (!needQ) {
             wx.switchTab({ url: '/pages/chat/chat' });
         }
-    },
-    onLoginSuccess() {
-        this.afterAuth();
     },
     async onQuestionnaireComplete(e) {
         var _a;

@@ -3,26 +3,19 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.changePassword = exports.submitQuestionnaire = exports.register = exports.login = exports.checkAuthStatus = void 0;
+exports.submitQuestionnaire = exports.wxAuthCodeLogin = exports.checkAuthStatus = void 0;
 const request_1 = __importDefault(require("../utils/request"));
+/** GET /auth/status — 返回体可能是 { statusCode, data } 或直接为用户信息 */
 function checkAuthStatus() {
     return request_1.default.get('/auth/status');
 }
 exports.checkAuthStatus = checkAuthStatus;
-function login(username, password) {
-    const data = { username, password };
-    return request_1.default.post('/auth/login', data);
+/** GET /auth/wx_login?code= — 小程序 wx.login 拿到的 code */
+function wxAuthCodeLogin(code) {
+    return request_1.default.get(`/auth/wx_login?code=${encodeURIComponent(code)}`);
 }
-exports.login = login;
-function register(params) {
-    return request_1.default.post('/users/create', params);
-}
-exports.register = register;
+exports.wxAuthCodeLogin = wxAuthCodeLogin;
 function submitQuestionnaire(body) {
     return request_1.default.post('/auth/questionnaire', body);
 }
 exports.submitQuestionnaire = submitQuestionnaire;
-function changePassword(params) {
-    return request_1.default.post('/auth/change-password', params);
-}
-exports.changePassword = changePassword;

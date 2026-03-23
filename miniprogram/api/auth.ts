@@ -1,35 +1,17 @@
 import request from '../utils/request'
-import type {
-  AuthStatusResponse,
-  LoginRequest,
-  LoginResponse,
-  RegisterRequest,
-  RegisterResponse,
-} from '../types/auth'
 
-export function checkAuthStatus(): Promise<AuthStatusResponse> {
-  return request.get<AuthStatusResponse>('/auth/status')
+/** GET /auth/status — 返回体可能是 { statusCode, data } 或直接为用户信息 */
+export function checkAuthStatus(): Promise<unknown> {
+  return request.get<unknown>('/auth/status')
 }
 
-export function login(username: string, password: string): Promise<LoginResponse> {
-  const data: LoginRequest = { username, password }
-  return request.post<LoginResponse>('/auth/login', data)
-}
-
-export function register(params: RegisterRequest): Promise<RegisterResponse> {
-  return request.post<RegisterResponse>('/users/create', params)
+/** GET /auth/wx_login?code= — 小程序 wx.login 拿到的 code */
+export function wxAuthCodeLogin(code: string): Promise<unknown> {
+  return request.get<unknown>(`/auth/wx_login?code=${encodeURIComponent(code)}`)
 }
 
 export function submitQuestionnaire(
   body: Record<string, unknown>
-): Promise<{ statusCode: number; message?: string }> {
+): Promise<{ statusCode?: number; message?: string }> {
   return request.post('/auth/questionnaire', body)
-}
-
-export function changePassword(params: {
-  password: string
-  newPassword: string
-  confirmPassword: string
-}): Promise<{ statusCode?: number; message?: string }> {
-  return request.post('/auth/change-password', params)
 }

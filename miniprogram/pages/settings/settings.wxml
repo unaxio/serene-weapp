@@ -1,12 +1,8 @@
 <view class="settings-page">
   <scroll-view scroll-y class="settings-scroll" enhanced show-scrollbar="{{ false }}">
     <view class="settings-group">
-      <view class="cell" bindtap="goReports" hover-class="cell--hover" hover-stay-time="80">
+      <view class="cell cell--last" bindtap="goReports" hover-class="cell--hover" hover-stay-time="80">
         <text class="cell-label">查看历史报告</text>
-        <text class="cell-arrow">›</text>
-      </view>
-      <view class="cell cell--last" bindtap="openPwd" hover-class="cell--hover" hover-stay-time="80">
-        <text class="cell-label">修改密码</text>
         <text class="cell-arrow">›</text>
       </view>
     </view>
@@ -15,25 +11,6 @@
   <view class="settings-footer">
     <view class="logout-btn" bindtap="logout" hover-class="logout-btn--hover" hover-stay-time="80">
       退出登录
-    </view>
-  </view>
-
-  <view class="pwd-mask" wx:if="{{ showPwd }}" catchtap="closePwd">
-    <view class="pwd-modal" catchtap="noop">
-      <text class="pwd-title">修改密码</text>
-      <input class="pwd-input" password placeholder="当前密码" value="{{ pwd0 }}" bindinput="onPwd0" />
-      <input class="pwd-input" password placeholder="新密码" value="{{ pwd1 }}" bindinput="onPwd1" />
-      <input class="pwd-input" password placeholder="确认新密码" value="{{ pwd2 }}" bindinput="onPwd2" />
-      <text class="pwd-err" wx:if="{{ pwdError }}">{{ pwdError }}</text>
-      <view class="pwd-actions">
-        <view class="pwd-btn pwd-btn--ghost" bindtap="closePwd">取消</view>
-        <view
-          class="pwd-btn pwd-btn--primary {{ pwdLoading ? 'pwd-btn--disabled' : '' }}"
-          bindtap="submitPwd"
-        >
-          {{ pwdLoading ? '提交中…' : '确定' }}
-        </view>
-      </view>
     </view>
   </view>
 </view>
