@@ -1,42 +1,62 @@
 <view class="questionnaire-modal" wx:if="{{ visible }}">
   <view class="questionnaire-modal__header">
-    <button
+    <!-- 不用原生 button：微信会给 button 约 184px 最小宽度，挤占头部与选项栅格 -->
+    <view
       class="questionnaire-modal__back {{ currentIndex === 0 ? 'questionnaire-modal__back--disabled' : '' }}"
-      disabled="{{ currentIndex === 0 }}"
+      hover-class="questionnaire-modal__back--hover"
+      hover-stay-time="80"
       bindtap="onBack"
-    >‹</button>
+    >
+      <text class="questionnaire-modal__back-chevron">‹</text>
+    </view>
     <view class="questionnaire-modal__progress">
       <view
         wx:for="{{ dots }}"
         wx:key="*this"
         class="questionnaire-modal__dot {{ index <= currentIndex ? 'questionnaire-modal__dot--active' : '' }}"
-      />
+      ></view>
     </view>
-    <view class="questionnaire-modal__placeholder" />
+    <view class="questionnaire-modal__placeholder"></view>
   </view>
+
   <view class="questionnaire-modal__body" wx:if="{{ currentQuestion }}">
     <view class="questionnaire-modal__title">
       {{ currentQuestion.title }}
       <text wx:if="{{ currentQuestion.hint }}" class="questionnaire-modal__hint">{{ currentQuestion.hint }}</text>
     </view>
+
     <view
       class="questionnaire-modal__options {{ currentQuestion.layout === 'doubleColumn' ? 'questionnaire-modal__options--double' : '' }}"
     >
-      <button
+      <view
         wx:for="{{ currentQuestion.options }}"
         wx:key="id"
         class="questionnaire-modal__option {{ selectedMap[item.id] ? 'questionnaire-modal__option--selected' : '' }}"
         data-id="{{ item.id }}"
+        hover-class="questionnaire-modal__option--hover"
+        hover-stay-time="80"
         bindtap="onToggleOption"
       >
         <text wx:if="{{ item.leadingEmoji }}" class="questionnaire-modal__option-leading">{{ item.leadingEmoji }}</text>
+        <image
+          wx:elif="{{ item.leadingAsset }}"
+          class="questionnaire-modal__option-leading-img"
+          src="{{ item.leadingAsset }}"
+          mode="aspectFill"
+        />
+        <text wx:else class="questionnaire-modal__option-leading-placeholder"></text>
         <text class="questionnaire-modal__option-text">{{ item.text }}</text>
-      </button>
+        <text wx:if="{{ selectedMap[item.id] }}" class="questionnaire-modal__option-check">✓</text>
+      </view>
     </view>
-    <button
+
+    <view
       class="questionnaire-modal__next {{ !canNext ? 'questionnaire-modal__next--disabled' : '' }}"
-      disabled="{{ !canNext }}"
+      hover-class="{{ canNext ? 'questionnaire-modal__next--hover' : '' }}"
+      hover-stay-time="80"
       bindtap="onNext"
-    >{{ isLast ? '完成' : '继续' }}</button>
+    >
+      <text class="questionnaire-modal__next-text">{{ isLast ? '完成' : '继续' }}</text>
+    </view>
   </view>
 </view>
