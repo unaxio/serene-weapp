@@ -10,17 +10,21 @@ Page({
         showQuestionnaire: false,
     },
     async onLoad() {
-        // runInitialAuth 内已 restoreUserInfo，避免与旧逻辑一样连续 restore + 重复校验
+        (0, common_1.authLog)('launcher Page.onLoad 开始');
         try {
             const ok = await (0, auth_guard_1.runInitialAuth)();
             if (ok) {
+                (0, common_1.authLog)('launcher 分支：runInitialAuth=true → afterAuth（不发 wx_login）');
                 this.afterAuth();
                 return;
             }
+            (0, common_1.authLog)('launcher 分支：runInitialAuth=false → doWxLogin');
             await userinfo_1.userInfoStore.doWxLogin();
+            (0, common_1.authLog)('launcher doWxLogin 成功 → afterAuth');
             this.afterAuth();
         }
         catch (_a) {
+            (0, common_1.authLog)('launcher onLoad 失败（toast）', userinfo_1.userInfoStore.authError || '');
             this.setData({ bootLoading: false });
             const msg = userinfo_1.userInfoStore.authError || '登录失败';
             wx.showToast({ title: msg.length > 20 ? '登录失败' : msg, icon: 'none' });
@@ -28,6 +32,7 @@ Page({
     },
     afterAuth() {
         const needQ = userinfo_1.userInfoStore.loggedIn && !userinfo_1.userInfoStore.hasQuestionnaireResult;
+        (0, common_1.authLog)('launcher afterAuth', needQ ? '需要问卷' : '进 chat Tab');
         this.setData({
             bootLoading: false,
             showQuestionnaire: needQ,

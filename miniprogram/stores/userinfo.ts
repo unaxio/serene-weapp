@@ -1,6 +1,6 @@
 import { checkAuthStatus as checkAuthStatusAPI, wxAuthCodeLogin } from '../api/auth'
 import type { AuthUserData } from '../types/auth'
-import { debugPrint, printError } from '../utils/common'
+import { authLog, printError } from '../utils/common'
 import { clearAuthStorage, getToken, getUserId, setToken, setUserId } from '../utils/storage'
 
 export interface UserInfo {
@@ -105,10 +105,13 @@ class UserInfoStore {
     this.notify()
   }
 
-  restoreUserInfo() {
+  /** @param from 日志标记调用方，便于对照 [auth#xx] 顺序 */
+  restoreUserInfo(from = 'unknown') {
     const token = getToken()
     const userId = getUserId()
-    if (token && userId) {
+    const hasPair = !!(token && userId)
+    authLog('restoreUserInfo', from, hasPair ? `有本地 token+userId（token 长 ${token.length}）` : '无完整本地凭据')
+    if (hasPair) {
       this.userInfo = {
         restored: true,
         id: userId,
@@ -129,6 +132,7 @@ class UserInfoStore {
    * wx.login → GET /auth/wx_login?code= → 存 token → GET /auth/status 拉用户信息
    */
   async doWxLogin(): Promise<void> {
+    authLog('doWxLogin 开始')
     this.isLoading = true
     this.authError = null
     this.notify()
@@ -140,16 +144,18 @@ class UserInfoStore {
         })
       })
       if (!loginRes.code) throw new Error('未获取到登录 code')
-      debugPrint('[auth] wx.login 成功，请求 /auth/wx_login')
+      authLog('wx.login 成功 → 即将请求 GET /auth/wx_login')
       const rawWx = await wxAuthCodeLogin(loginRes.code)
       const token = pickAccessToken(rawWx)
       if (!token) throw new Error('服务端未返回 access_token')
       setToken(token)
-      debugPrint('[auth] 已写入 token，接着 checkAuthStatus（应发 /auth/status）')
+      authLog('/auth/wx_login 已返回 token → 已 setToken → 即将 checkAuthStatus（应出现 GET /auth/status）')
       const ok = await this.checkAuthStatus()
       if (!ok) throw new Error(this.authError || '获取用户信息失败')
+      authLog('doWxLogin 成功（status 已解析用户）')
     } catch (e: unknown) {
       const msg = e instanceof Error ? e.message : '登录失败'
+      authLog('doWxLogin 失败', msg)
       this.authError = msg
       this.setUserInfo(null)
       throw e
@@ -161,29 +167,31 @@ class UserInfoStore {
 
   async checkAuthStatus(): Promise<boolean> {
     if (this.authCheckInFlight) {
-      debugPrint('[auth] checkAuthStatus: 合并到进行中的同一次请求')
+      authLog('checkAuthStatus 合并到 inFlight（同一次网络请求，本条后应紧跟上一次请求的后续日志）')
       return this.authCheckInFlight
     }
 
+    authLog('checkAuthStatus 新起一轮（将分配 inFlight）')
     const work = async (): Promise<boolean> => {
       this.isLoading = true
       this.notify()
       try {
         const token = getToken()
-        debugPrint(
-          '[auth] checkAuthStatus 执行',
-          token ? `有 token（长度 ${token.length}）` : '无 token，不发 /auth/status'
+        authLog(
+          'checkAuthStatus 体内：读 storage',
+          token ? `有 token，长度 ${token.length}，将请求 /auth/status` : '无 token，不请求 /auth/status，直接 false'
         )
         if (!token) {
           this.setUserInfo(null)
           return false
         }
         try {
-          debugPrint('[auth] 请求 GET /auth/status')
+          authLog('→ 发起 GET /auth/status（Network 应对齐本条）')
           const raw = await checkAuthStatusAPI()
+          authLog('← /auth/status 响应已到达，开始解析')
           const userData = parseUserFromStatus(raw)
           if (userData) {
-            debugPrint('[auth] /auth/status 解析用户成功', userData.id)
+            authLog('解析用户成功，userId=', userData.id)
             const userInfo: UserInfo = {
               restored: false,
               id: userData.id,
@@ -199,7 +207,8 @@ class UserInfoStore {
             this.setUserInfo(userInfo)
             return true
           }
-          debugPrint('[auth] /auth/status 响应无法解析为用户（检查 id/_id 字段）', raw)
+          authLog('解析用户失败（无可用 id/_id），原始片段见下一行')
+          console.log(raw)
           this.setUserInfo(null)
           return false
         } catch (error: unknown) {
@@ -222,7 +231,7 @@ class UserInfoStore {
     } finally {
       if (this.authCheckInFlight === p) {
         this.authCheckInFlight = null
-        debugPrint('[auth] checkAuthStatus inFlight 已清除，下次会重新请求')
+        authLog('checkAuthStatus inFlight 已清除（下一轮会重新打 /auth/status）')
       }
     }
   }

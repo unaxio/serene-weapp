@@ -95,10 +95,13 @@ class UserInfoStore {
         }
         this.notify();
     }
-    restoreUserInfo() {
+    /** @param from 日志标记调用方，便于对照 [auth#xx] 顺序 */
+    restoreUserInfo(from = 'unknown') {
         const token = (0, storage_1.getToken)();
         const userId = (0, storage_1.getUserId)();
-        if (token && userId) {
+        const hasPair = !!(token && userId);
+        (0, common_1.authLog)('restoreUserInfo', from, hasPair ? `有本地 token+userId（token 长 ${token.length}）` : '无完整本地凭据');
+        if (hasPair) {
             this.userInfo = {
                 restored: true,
                 id: userId,
@@ -119,6 +122,7 @@ class UserInfoStore {
      * wx.login → GET /auth/wx_login?code= → 存 token → GET /auth/status 拉用户信息
      */
     async doWxLogin() {
+        (0, common_1.authLog)('doWxLogin 开始');
         this.isLoading = true;
         this.authError = null;
         this.notify();
@@ -131,19 +135,21 @@ class UserInfoStore {
             });
             if (!loginRes.code)
                 throw new Error('未获取到登录 code');
-            (0, common_1.debugPrint)('[auth] wx.login 成功，请求 /auth/wx_login');
+            (0, common_1.authLog)('wx.login 成功 → 即将请求 GET /auth/wx_login');
             const rawWx = await (0, auth_1.wxAuthCodeLogin)(loginRes.code);
             const token = pickAccessToken(rawWx);
             if (!token)
                 throw new Error('服务端未返回 access_token');
             (0, storage_1.setToken)(token);
-            (0, common_1.debugPrint)('[auth] 已写入 token，接着 checkAuthStatus（应发 /auth/status）');
+            (0, common_1.authLog)('/auth/wx_login 已返回 token → 已 setToken → 即将 checkAuthStatus（应出现 GET /auth/status）');
             const ok = await this.checkAuthStatus();
             if (!ok)
                 throw new Error(this.authError || '获取用户信息失败');
+            (0, common_1.authLog)('doWxLogin 成功（status 已解析用户）');
         }
         catch (e) {
             const msg = e instanceof Error ? e.message : '登录失败';
+            (0, common_1.authLog)('doWxLogin 失败', msg);
             this.authError = msg;
             this.setUserInfo(null);
             throw e;
@@ -155,26 +161,28 @@ class UserInfoStore {
     }
     async checkAuthStatus() {
         if (this.authCheckInFlight) {
-            (0, common_1.debugPrint)('[auth] checkAuthStatus: 合并到进行中的同一次请求');
+            (0, common_1.authLog)('checkAuthStatus 合并到 inFlight（同一次网络请求，本条后应紧跟上一次请求的后续日志）');
             return this.authCheckInFlight;
         }
+        (0, common_1.authLog)('checkAuthStatus 新起一轮（将分配 inFlight）');
         const work = async () => {
             var _a;
             this.isLoading = true;
             this.notify();
             try {
                 const token = (0, storage_1.getToken)();
-                (0, common_1.debugPrint)('[auth] checkAuthStatus 执行', token ? `有 token（长度 ${token.length}）` : '无 token，不发 /auth/status');
+                (0, common_1.authLog)('checkAuthStatus 体内：读 storage', token ? `有 token，长度 ${token.length}，将请求 /auth/status` : '无 token，不请求 /auth/status，直接 false');
                 if (!token) {
                     this.setUserInfo(null);
                     return false;
                 }
                 try {
-                    (0, common_1.debugPrint)('[auth] 请求 GET /auth/status');
+                    (0, common_1.authLog)('→ 发起 GET /auth/status（Network 应对齐本条）');
                     const raw = await (0, auth_1.checkAuthStatus)();
+                    (0, common_1.authLog)('← /auth/status 响应已到达，开始解析');
                     const userData = parseUserFromStatus(raw);
                     if (userData) {
-                        (0, common_1.debugPrint)('[auth] /auth/status 解析用户成功', userData.id);
+                        (0, common_1.authLog)('解析用户成功，userId=', userData.id);
                         const userInfo = {
                             restored: false,
                             id: userData.id,
@@ -190,7 +198,8 @@ class UserInfoStore {
                         this.setUserInfo(userInfo);
                         return true;
                     }
-                    (0, common_1.debugPrint)('[auth] /auth/status 响应无法解析为用户（检查 id/_id 字段）', raw);
+                    (0, common_1.authLog)('解析用户失败（无可用 id/_id），原始片段见下一行');
+                    console.log(raw);
                     this.setUserInfo(null);
                     return false;
                 }
@@ -215,7 +224,7 @@ class UserInfoStore {
         finally {
             if (this.authCheckInFlight === p) {
                 this.authCheckInFlight = null;
-                (0, common_1.debugPrint)('[auth] checkAuthStatus inFlight 已清除，下次会重新请求');
+                (0, common_1.authLog)('checkAuthStatus inFlight 已清除（下一轮会重新打 /auth/status）');
             }
         }
     }

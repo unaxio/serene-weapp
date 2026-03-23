@@ -1,7 +1,7 @@
 import { userInfoStore } from '../../stores/userinfo'
 import { runInitialAuth } from '../../utils/auth-guard'
 import { submitQuestionnaire } from '../../api/auth'
-import { printError } from '../../utils/common'
+import { authLog, printError } from '../../utils/common'
 
 Page({
   data: {
@@ -10,16 +10,20 @@ Page({
   },
 
   async onLoad() {
-    // runInitialAuth 内已 restoreUserInfo，避免与旧逻辑一样连续 restore + 重复校验
+    authLog('launcher Page.onLoad 开始')
     try {
       const ok = await runInitialAuth()
       if (ok) {
+        authLog('launcher 分支：runInitialAuth=true → afterAuth（不发 wx_login）')
         this.afterAuth()
         return
       }
+      authLog('launcher 分支：runInitialAuth=false → doWxLogin')
       await userInfoStore.doWxLogin()
+      authLog('launcher doWxLogin 成功 → afterAuth')
       this.afterAuth()
     } catch {
+      authLog('launcher onLoad 失败（toast）', userInfoStore.authError || '')
       this.setData({ bootLoading: false })
       const msg = userInfoStore.authError || '登录失败'
       wx.showToast({ title: msg.length > 20 ? '登录失败' : msg, icon: 'none' })
@@ -28,6 +32,7 @@ Page({
 
   afterAuth() {
     const needQ = userInfoStore.loggedIn && !userInfoStore.hasQuestionnaireResult
+    authLog('launcher afterAuth', needQ ? '需要问卷' : '进 chat Tab')
     this.setData({
       bootLoading: false,
       showQuestionnaire: needQ,
