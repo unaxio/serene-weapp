@@ -1,7 +1,7 @@
-import { CDN_BASE } from '../config/env'
+import { CDN_STATIC_PREFIX } from '../config/env'
 
-/** 与 Vue 默认 VITE_STATIC_PATH 对齐：cdn 下的静态资源前缀 */
-const STATIC_PREFIX = `${CDN_BASE.replace(/\/$/, '')}/dev`
+/** 与当前环境一致的 CDN 静态前缀（devtools → /dev，否则 /prod） */
+const STATIC_PREFIX = CDN_STATIC_PREFIX.replace(/\/$/, '')
 
 export function getImageUrl(photo: string): string {
   if (!photo) return ''

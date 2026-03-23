@@ -13,7 +13,7 @@
 | 区域 | 路径 | 说明 |
 |------|------|------|
 | 入口 | `miniprogram/app.ts`、`miniprogram/app.json` | 首屏 `launcher`，tab 四页，`libVersion` 等 |
-| 环境 | `miniprogram/config/env.ts` | `USE_DEV_API` 切换本地/生产 API；`CDN_BASE` |
+| 环境 | `miniprogram/config/env.ts` | 模拟器：`localhost` + `cdn.../dev`；真机/体验版：线上 API + `cdn.../prod`；`USE_LOCAL_API_IN_DEVTOOLS` |
 | 请求 | `miniprogram/utils/request.ts` | Bearer、业务 `statusCode`/`code` 与 Vue 版对齐 |
 | SSE | `miniprogram/utils/sse-wx.ts` | `enableChunked` + `onChunkReceived`，协议对齐原 `useSSE` |
 | 存储 | `miniprogram/constants/storage-keys.ts`、`utils/storage.ts` | `token`、`user_id` |
@@ -40,7 +40,7 @@
 - **严禁** `window` / `document` / `location`；改页时继续遵守。
 - **JWT**：登录成功写 **`token`**；请求头 `Authorization: Bearer …`。
 - **中文**：未接 i18n，文案硬编码或来自 `data/onboarding.ts`。
-- **CDN**：静态资源 URL 工具在 `utils/resource.ts`（默认 `cdn.serene.org.cn/dev` 前缀，与 Vue 默认类似）。
+- **CDN**：`utils/resource.ts` 使用 `env.ts` 的 `CDN_STATIC_PREFIX`（模拟器 `/dev`，正式与体验版 `/prod`）。
 - **改 TS 后**：在本机执行 **`npm run build:mp`**，或在开发者工具中开启/使用 **TypeScript 编译**，让 `.js` 由工具生成；不要手写与 `.ts` 并行的业务 `.js`。
 
 ## 与 Vue 版的差异 / 适合逐页细化的方向
@@ -66,7 +66,7 @@ npm install
 npm run build:mp   # 可选：用 tsc 将 miniprogram 下 .ts 编译为同目录 .js（若你只用开发者工具自动编 TS，可按项目习惯不跑）
 ```
 
-在微信开发者工具中：**项目根目录**（含 `project.config.json`），`miniprogramRoot` 指向 `miniprogram/`。连本地 API 时需勾选「不校验合法域名」等；生产切换见 `miniprogram/config/env.ts` 中 `USE_DEV_API`。
+在微信开发者工具中：**项目根目录**（含 `project.config.json`），`miniprogramRoot` 指向 `miniprogram/`。模拟器连本地 API 时需勾选「不校验合法域名」；真机与体验版自动请求 `https://serene.org.cn/api`。若要在工具内也打线上，将 `env.ts` 里 `USE_LOCAL_API_IN_DEVTOOLS` 设为 `false`。
 
 ---
 
