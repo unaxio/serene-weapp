@@ -9,7 +9,7 @@ import { applyDefaultDigitalPersonaForChat } from '../../constants/default-digit
 import { onceAssessReport } from '../../api/chat'
 import { reportCheckinEvent } from '../../api/task'
 import { debugPrint, printError } from '../../utils/common'
-import { openPhoneGuardPromise } from '../../utils/phone-guard'
+import { isRestoreOfflineLoginOnly, openPhoneGuardPromise } from '../../utils/phone-guard'
 import type { AgentPersona } from '../../types/persona'
 
 type AgentPersonaRow = AgentPersona & { _iconUrl?: string }
@@ -72,6 +72,7 @@ Page({
     dialogHeightPx: 280,
     digitalPortraitUrl: '/assets/images/portrait.png',
     showPhoneBindSheet: false,
+    phoneBindRestoreOfflineOnly: false,
   },
 
   syncDigitalPortraitUrl() {
@@ -227,17 +228,21 @@ Page({
   },
 
   onPhoneBindSheetClose() {
-    this.setData({ showPhoneBindSheet: false })
+    this.setData({ showPhoneBindSheet: false, phoneBindRestoreOfflineOnly: false })
   },
 
   onPhoneBindSheetBound() {
-    this.setData({ showPhoneBindSheet: false })
+    this.setData({ showPhoneBindSheet: false, phoneBindRestoreOfflineOnly: false })
   },
 
   async onStartChat() {
     const ok = await openPhoneGuardPromise(
-      () => this.setData({ showPhoneBindSheet: true }),
-      () => this.setData({ showPhoneBindSheet: false })
+      () =>
+        this.setData({
+          showPhoneBindSheet: true,
+          phoneBindRestoreOfflineOnly: isRestoreOfflineLoginOnly(),
+        }),
+      () => this.setData({ showPhoneBindSheet: false, phoneBindRestoreOfflineOnly: false })
     )
     if (!ok) return
     applyDefaultDigitalPersonaForChat()

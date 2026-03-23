@@ -12,6 +12,7 @@ import type { ScheduleCard, SchedulePlanView } from '../../types/schedule'
 import { ScheduleType, TaskType } from '../../types/schedule'
 import { getImageUrl } from '../../utils/resource'
 import { printError } from '../../utils/common'
+import { isRestoreOfflineLoginOnly, openPhoneGuardPromise } from '../../utils/phone-guard'
 
 const WD_LABELS = ['一', '二', '三', '四', '五', '六', '日']
 
@@ -140,6 +141,8 @@ Page({
     repeatTempHabitDay: [false, false, false, false, false, false, false],
     weekRepeatLabels: ['每周一', '每周二', '每周三', '每周四', '每周五', '每周六', '每周日'],
     submitting: false,
+    showPhoneBindSheet: false,
+    phoneBindRestoreOfflineOnly: false,
   },
 
   onLoad() {
@@ -157,6 +160,34 @@ Page({
   noop() {},
 
   preventMove() {},
+
+  onPhoneBindSheetClose() {
+    this.setData({ showPhoneBindSheet: false, phoneBindRestoreOfflineOnly: false })
+  },
+
+  onPhoneBindSheetBound() {
+    this.setData({ showPhoneBindSheet: false, phoneBindRestoreOfflineOnly: false })
+  },
+
+  phoneGuardOpenSheet() {
+    this.setData({
+      showPhoneBindSheet: true,
+      phoneBindRestoreOfflineOnly: isRestoreOfflineLoginOnly(),
+    })
+  },
+
+  phoneGuardCloseSheet() {
+    this.setData({ showPhoneBindSheet: false, phoneBindRestoreOfflineOnly: false })
+  },
+
+  async withPhoneGuard<T>(fn: () => T | Promise<T>): Promise<T | void> {
+    const ok = await openPhoneGuardPromise(
+      () => this.phoneGuardOpenSheet(),
+      () => this.phoneGuardCloseSheet()
+    )
+    if (!ok) return
+    return await fn()
+  },
 
   async reloadTasks() {
     this.setData({ isLoadingTasks: true })
@@ -203,18 +234,21 @@ Page({
     this.applyDayUi()
   },
 
-  onPlanCardTap(e: WechatMiniprogram.TouchEvent) {
+  async onPlanCardTap(e: WechatMiniprogram.TouchEvent) {
     const ds = e.currentTarget.dataset as { id?: string; canEdit?: boolean | string }
     const canEdit = ds.canEdit === true || ds.canEdit === 'true'
     if (!canEdit || !ds.id) return
     const plan = scheduleStore.getSchedulesForDate(new Date(this.data.selectedDayTs)).find((x) => x.taskId === ds.id)
     if (!plan) return
-    void this.openEditModal(plan)
+    await this.withPhoneGuard(async () => {
+      await this.openEditModal(plan)
+    })
   },
 
-  onDeletePlan(e: WechatMiniprogram.TouchEvent) {
+  async onDeletePlan(e: WechatMiniprogram.TouchEvent) {
     const id = (e.currentTarget.dataset as { id?: string }).id
     if (!id) return
+    await this.withPhoneGuard(async () => {
     wx.showModal({
       title: '确认删除',
       content: '确定要删除这个任务吗？',
@@ -226,11 +260,13 @@ Page({
         if (ok) this.applyDayUi()
       },
     })
+    })
   },
 
-  onOpenAlarmForTask(e: WechatMiniprogram.TouchEvent) {
+  async onOpenAlarmForTask(e: WechatMiniprogram.TouchEvent) {
     const id = (e.currentTarget.dataset as { id?: string }).id
     if (!id) return
+    await this.withPhoneGuard(async () => {
     const plan = this.data.plansForDay.find((p) => p.taskId === id)
     const initial = plan?.alarm || '09:00'
     const parts = initial.split(':')
@@ -244,9 +280,10 @@ Page({
       alarmTaskId: id,
       alarmPickerValue,
     })
+    })
   },
 
-  onActionTap(e: WechatMiniprogram.TouchEvent) {
+  async onActionTap(e: WechatMiniprogram.TouchEvent) {
     const ds = e.currentTarget.dataset as {
       id?: string
       type?: string
@@ -262,6 +299,7 @@ Page({
     const future = ds.future === true || ds.future === 'true'
     if (done || expired || future || !ds.id) return
 
+    await this.withPhoneGuard(async () => {
     if (ds.type === ScheduleType.relax && ds.resourceId) {
       wx.navigateTo({ url: `/pages/relax-detail/relax-detail?id=${encodeURIComponent(ds.resourceId)}` })
       return
@@ -283,6 +321,7 @@ Page({
         wx.showToast({ title: ok ? '打卡成功' : '打卡失败', icon: ok ? 'success' : 'none' })
         if (ok) this.applyDayUi()
       },
+    })
     })
   },
 
@@ -306,8 +345,10 @@ Page({
   },
 
   async onOpenAdd() {
-    this.resetAddForm()
-    this.setData({ sheetAdd: true })
+    await this.withPhoneGuard(async () => {
+      this.resetAddForm()
+      this.setData({ sheetAdd: true })
+    })
   },
 
   async openEditModal(schedule: ScheduleCard) {
@@ -510,6 +551,11 @@ Page({
 
   async onSubmitAdd() {
     if (this.data.submitting) return
+    const guarded = await openPhoneGuardPromise(
+      () => this.phoneGuardOpenSheet(),
+      () => this.phoneGuardCloseSheet()
+    )
+    if (!guarded) return
     const selectedDay = new Date(this.data.selectedDayTs)
     const checkinTime = toCheckinTimeString(selectedDay)
 

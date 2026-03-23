@@ -26,6 +26,7 @@ Page({
         currentTag2List: [],
         filteredResources: [],
         showPhoneBindSheet: false,
+        phoneBindRestoreOfflineOnly: false,
     },
     onShow() {
         rootTab_1.rootTabStore.showTabs();
@@ -98,16 +99,19 @@ Page({
             this.setData({ selectedTag2Id: ds.id || null }, () => this.recompute());
     },
     onPhoneBindSheetClose() {
-        this.setData({ showPhoneBindSheet: false });
+        this.setData({ showPhoneBindSheet: false, phoneBindRestoreOfflineOnly: false });
     },
     onPhoneBindSheetBound() {
-        this.setData({ showPhoneBindSheet: false });
+        this.setData({ showPhoneBindSheet: false, phoneBindRestoreOfflineOnly: false });
     },
     async onResourceTap(e) {
         const id = e.currentTarget.dataset.id;
         if (!id)
             return;
-        const ok = await (0, phone_guard_1.openPhoneGuardPromise)(() => this.setData({ showPhoneBindSheet: true }), () => this.setData({ showPhoneBindSheet: false }));
+        const ok = await (0, phone_guard_1.openPhoneGuardPromise)(() => this.setData({
+            showPhoneBindSheet: true,
+            phoneBindRestoreOfflineOnly: (0, phone_guard_1.isRestoreOfflineLoginOnly)(),
+        }), () => this.setData({ showPhoneBindSheet: false, phoneBindRestoreOfflineOnly: false }));
         if (!ok)
             return;
         wx.navigateTo({ url: `/pages/relax-detail/relax-detail?id=${encodeURIComponent(id)}` });

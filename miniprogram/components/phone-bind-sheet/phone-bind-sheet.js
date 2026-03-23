@@ -8,14 +8,18 @@ const phone_guard_1 = require("../../utils/phone-guard");
 Component({
     properties: {
         visible: { type: Boolean, value: false },
+        /** true：仅清本地 offline，不触发 getPhoneNumber */
+        restoreOfflineOnly: { type: Boolean, value: false },
         title: { type: String, value: '需要绑定手机号' },
         subtitle: {
             type: String,
-            value: '为便于服务与账号安全，使用该功能前需绑定微信手机号',
+            value: '验证手机号后可使用完整功能',
         },
     },
     data: {
         binding: false,
+        restoreTitle: '手机号快捷登录',
+        restoreSubtitle: '登录后可使用完整功能',
     },
     methods: {
         noop() { },
@@ -26,6 +30,25 @@ Component({
                 (0, phone_guard_1.resolvePhoneGuard)(false);
             }
             this.triggerEvent('close');
+        },
+        onRestoreOfflineConfirm() {
+            if (this.data.binding)
+                return;
+            this.setData({ binding: true });
+            try {
+                (0, storage_1.clearSereneOffline)();
+                wx.showToast({ title: '完成', icon: 'success' });
+                this.triggerEvent('bound', {});
+                if ((0, phone_guard_1.hasPendingPhoneGuard)()) {
+                    (0, phone_guard_1.resolvePhoneGuard)(true);
+                }
+                else {
+                    this.triggerEvent('close');
+                }
+            }
+            finally {
+                this.setData({ binding: false });
+            }
         },
         async onGetPhoneNumber(e) {
             if (this.data.binding)
@@ -50,7 +73,7 @@ Component({
                 await (0, auth_1.wxBindPhone)(code);
                 await userinfo_1.userInfoStore.checkAuthStatus();
                 (0, storage_1.clearSereneOffline)();
-                wx.showToast({ title: '绑定成功', icon: 'success' });
+                wx.showToast({ title: '完成', icon: 'success' });
                 this.triggerEvent('bound', {});
                 if ((0, phone_guard_1.hasPendingPhoneGuard)()) {
                     (0, phone_guard_1.resolvePhoneGuard)(true);

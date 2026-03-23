@@ -7,15 +7,19 @@ import { hasPendingPhoneGuard, resolvePhoneGuard } from '../../utils/phone-guard
 Component({
   properties: {
     visible: { type: Boolean, value: false },
+    /** true：仅清本地 offline，不触发 getPhoneNumber */
+    restoreOfflineOnly: { type: Boolean, value: false },
     title: { type: String, value: '需要绑定手机号' },
     subtitle: {
       type: String,
-      value: '为便于服务与账号安全，使用该功能前需绑定微信手机号',
+      value: '验证手机号后可使用完整功能',
     },
   },
 
   data: {
     binding: false,
+    restoreTitle: '手机号快捷登录',
+    restoreSubtitle: '登录后可使用完整功能',
   },
 
   methods: {
@@ -27,6 +31,23 @@ Component({
         resolvePhoneGuard(false)
       }
       this.triggerEvent('close')
+    },
+
+    onRestoreOfflineConfirm() {
+      if (this.data.binding) return
+      this.setData({ binding: true })
+      try {
+        clearSereneOffline()
+        wx.showToast({ title: '完成', icon: 'success' })
+        this.triggerEvent('bound', {})
+        if (hasPendingPhoneGuard()) {
+          resolvePhoneGuard(true)
+        } else {
+          this.triggerEvent('close')
+        }
+      } finally {
+        this.setData({ binding: false })
+      }
     },
 
     async onGetPhoneNumber(e: WechatMiniprogram.CustomEvent) {
@@ -50,7 +71,7 @@ Component({
         await wxBindPhone(code)
         await userInfoStore.checkAuthStatus()
         clearSereneOffline()
-        wx.showToast({ title: '绑定成功', icon: 'success' })
+        wx.showToast({ title: '完成', icon: 'success' })
         this.triggerEvent('bound', {})
         if (hasPendingPhoneGuard()) {
           resolvePhoneGuard(true)

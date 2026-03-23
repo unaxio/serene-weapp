@@ -1,6 +1,6 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.hasPendingPhoneGuard = exports.resolvePhoneGuard = exports.openPhoneGuardPromise = exports.hasBoundPhone = void 0;
+exports.isRestoreOfflineLoginOnly = exports.hasPendingPhoneGuard = exports.resolvePhoneGuard = exports.openPhoneGuardPromise = exports.hasBoundPhone = void 0;
 const userinfo_1 = require("../stores/userinfo");
 const storage_1 = require("./storage");
 let pending = null;
@@ -33,7 +33,7 @@ function openPhoneGuardPromise(openSheet, onClose) {
     });
 }
 exports.openPhoneGuardPromise = openPhoneGuardPromise;
-/** 由 phone-bind-sheet 在用户完成授权并调后端成功后调用 */
+/** 由 phone-bind-sheet 在绑定成功或离线恢复成功后调用 */
 function resolvePhoneGuard(ok) {
     const p = pending;
     pending = null;
@@ -47,3 +47,12 @@ function hasPendingPhoneGuard() {
     return pending != null;
 }
 exports.hasPendingPhoneGuard = hasPendingPhoneGuard;
+/** serene_offline 且 userInfo 已有 phone：只需清除本地 offline，勿调微信 getPhoneNumber */
+function isRestoreOfflineLoginOnly() {
+    var _a;
+    if (!(0, storage_1.isSereneOffline)())
+        return false;
+    const p = (_a = userinfo_1.userInfoStore.userInfo) === null || _a === void 0 ? void 0 : _a.phone;
+    return typeof p === 'string' && p.trim().length > 0;
+}
+exports.isRestoreOfflineLoginOnly = isRestoreOfflineLoginOnly;

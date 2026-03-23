@@ -4,6 +4,7 @@ const userinfo_1 = require("../../stores/userinfo");
 const rootTab_1 = require("../../stores/rootTab");
 const auth_guard_1 = require("../../utils/auth-guard");
 const storage_1 = require("../../utils/storage");
+const phone_guard_1 = require("../../utils/phone-guard");
 const mood_1 = require("../../api/mood");
 const mood_2 = require("../../utils/mood");
 function badgeForPoints(points) {
@@ -129,13 +130,16 @@ Page({
         });
     },
     onOpenPhoneBindSheet() {
-        this.setData({ showPhoneBindSheet: true });
+        this.setData({
+            showPhoneBindSheet: true,
+            phoneBindRestoreOfflineOnly: (0, phone_guard_1.isRestoreOfflineLoginOnly)(),
+        });
     },
     onPhoneBindSheetClose() {
-        this.setData({ showPhoneBindSheet: false });
+        this.setData({ showPhoneBindSheet: false, phoneBindRestoreOfflineOnly: false });
     },
     onPhoneBindSheetBound() {
-        this.setData({ showPhoneBindSheet: false });
+        this.setData({ showPhoneBindSheet: false, phoneBindRestoreOfflineOnly: false });
         this.syncProfileHeader();
     },
     initCalendarNavFromToday() {

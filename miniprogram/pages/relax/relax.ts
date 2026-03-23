@@ -4,7 +4,7 @@ import { getTag1List } from '../../api/tag'
 import { getResourceList } from '../../api/resource'
 import { getImageUrl } from '../../utils/resource'
 import { printError } from '../../utils/common'
-import { openPhoneGuardPromise } from '../../utils/phone-guard'
+import { isRestoreOfflineLoginOnly, openPhoneGuardPromise } from '../../utils/phone-guard'
 
 type Tag2 = { id: string; name: string }
 type Tag1 = { name: string; tag2List: Tag2[] }
@@ -38,6 +38,7 @@ Page({
     currentTag2List: [] as Tag2[],
     filteredResources: [] as Resource[],
     showPhoneBindSheet: false,
+    phoneBindRestoreOfflineOnly: false,
   },
 
   onShow() {
@@ -110,19 +111,23 @@ Page({
   },
 
   onPhoneBindSheetClose() {
-    this.setData({ showPhoneBindSheet: false })
+    this.setData({ showPhoneBindSheet: false, phoneBindRestoreOfflineOnly: false })
   },
 
   onPhoneBindSheetBound() {
-    this.setData({ showPhoneBindSheet: false })
+    this.setData({ showPhoneBindSheet: false, phoneBindRestoreOfflineOnly: false })
   },
 
   async onResourceTap(e: WechatMiniprogram.TouchEvent) {
     const id = (e.currentTarget.dataset as { id?: string }).id
     if (!id) return
     const ok = await openPhoneGuardPromise(
-      () => this.setData({ showPhoneBindSheet: true }),
-      () => this.setData({ showPhoneBindSheet: false })
+      () =>
+        this.setData({
+          showPhoneBindSheet: true,
+          phoneBindRestoreOfflineOnly: isRestoreOfflineLoginOnly(),
+        }),
+      () => this.setData({ showPhoneBindSheet: false, phoneBindRestoreOfflineOnly: false })
     )
     if (!ok) return
     wx.navigateTo({ url: `/pages/relax-detail/relax-detail?id=${encodeURIComponent(id)}` })

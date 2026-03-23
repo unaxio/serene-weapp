@@ -2,6 +2,7 @@ import { userInfoStore } from '../../stores/userinfo'
 import { rootTabStore } from '../../stores/rootTab'
 import { ensureSessionOnShow } from '../../utils/auth-guard'
 import { isSereneOffline } from '../../utils/storage'
+import { isRestoreOfflineLoginOnly } from '../../utils/phone-guard'
 import { getMoodAll, recordMoodApi } from '../../api/mood'
 import type { MoodItem } from '../../api/mood'
 import { getMoodOptionByScore, MOOD_OPTIONS } from '../../utils/mood'
@@ -145,15 +146,18 @@ Page({
   },
 
   onOpenPhoneBindSheet() {
-    this.setData({ showPhoneBindSheet: true })
+    this.setData({
+      showPhoneBindSheet: true,
+      phoneBindRestoreOfflineOnly: isRestoreOfflineLoginOnly(),
+    })
   },
 
   onPhoneBindSheetClose() {
-    this.setData({ showPhoneBindSheet: false })
+    this.setData({ showPhoneBindSheet: false, phoneBindRestoreOfflineOnly: false })
   },
 
   onPhoneBindSheetBound() {
-    this.setData({ showPhoneBindSheet: false })
+    this.setData({ showPhoneBindSheet: false, phoneBindRestoreOfflineOnly: false })
     this.syncProfileHeader()
   },
 

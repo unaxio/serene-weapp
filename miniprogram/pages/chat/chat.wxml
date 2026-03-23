@@ -143,8 +143,9 @@
 
   <phone-bind-sheet
     visible="{{ showPhoneBindSheet }}"
+    restore-offline-only="{{ phoneBindRestoreOfflineOnly }}"
     title="需要绑定手机号"
-    subtitle="绑定微信手机号后即可与AI心理助手聊愈"
+    subtitle="验证手机号后可使用完整功能"
     bind:close="onPhoneBindSheetClose"
     bind:bound="onPhoneBindSheetBound"
   />

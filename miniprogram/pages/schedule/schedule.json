@@ -1,1 +1,6 @@
-{ "navigationBarTitleText": "知行", "usingComponents": {} }
+{
+  "navigationBarTitleText": "知行",
+  "usingComponents": {
+    "phone-bind-sheet": "/components/phone-bind-sheet/phone-bind-sheet"
+  }
+}

@@ -7,6 +7,7 @@ const schedule_date_1 = require("../../utils/schedule-date");
 const schedule_2 = require("../../types/schedule");
 const resource_1 = require("../../utils/resource");
 const common_1 = require("../../utils/common");
+const phone_guard_1 = require("../../utils/phone-guard");
 const WD_LABELS = ['一', '二', '三', '四', '五', '六', '日'];
 function weekdayText(d) {
     const day = d.getDay();
@@ -130,6 +131,8 @@ Page({
         repeatTempHabitDay: [false, false, false, false, false, false, false],
         weekRepeatLabels: ['每周一', '每周二', '每周三', '每周四', '每周五', '每周六', '每周日'],
         submitting: false,
+        showPhoneBindSheet: false,
+        phoneBindRestoreOfflineOnly: false,
     },
     onLoad() {
         const ts = (0, schedule_date_1.startOfLocalDay)(new Date()).getTime();
@@ -144,6 +147,27 @@ Page({
     },
     noop() { },
     preventMove() { },
+    onPhoneBindSheetClose() {
+        this.setData({ showPhoneBindSheet: false, phoneBindRestoreOfflineOnly: false });
+    },
+    onPhoneBindSheetBound() {
+        this.setData({ showPhoneBindSheet: false, phoneBindRestoreOfflineOnly: false });
+    },
+    phoneGuardOpenSheet() {
+        this.setData({
+            showPhoneBindSheet: true,
+            phoneBindRestoreOfflineOnly: (0, phone_guard_1.isRestoreOfflineLoginOnly)(),
+        });
+    },
+    phoneGuardCloseSheet() {
+        this.setData({ showPhoneBindSheet: false, phoneBindRestoreOfflineOnly: false });
+    },
+    async withPhoneGuard(fn) {
+        const ok = await (0, phone_guard_1.openPhoneGuardPromise)(() => this.phoneGuardOpenSheet(), () => this.phoneGuardCloseSheet());
+        if (!ok)
+            return;
+        return await fn();
+    },
     async reloadTasks() {
         this.setData({ isLoadingTasks: true });
         try {
@@ -187,7 +211,7 @@ Page({
         this.setData({ selectedDayTs: ts });
         this.applyDayUi();
     },
-    onPlanCardTap(e) {
+    async onPlanCardTap(e) {
         const ds = e.currentTarget.dataset;
         const canEdit = ds.canEdit === true || ds.canEdit === 'true';
         if (!canEdit || !ds.id)
@@ -195,72 +219,80 @@ Page({
         const plan = schedule_1.scheduleStore.getSchedulesForDate(new Date(this.data.selectedDayTs)).find((x) => x.taskId === ds.id);
         if (!plan)
             return;
-        void this.openEditModal(plan);
+        await this.withPhoneGuard(async () => {
+            await this.openEditModal(plan);
+        });
     },
-    onDeletePlan(e) {
+    async onDeletePlan(e) {
         const id = e.currentTarget.dataset.id;
         if (!id)
             return;
-        wx.showModal({
-            title: '确认删除',
-            content: '确定要删除这个任务吗？',
-            confirmText: '删除',
-            success: async (res) => {
-                if (!res.confirm)
-                    return;
-                const ok = await schedule_1.scheduleStore.deleteTaskById(id);
-                wx.showToast({ title: ok ? '已删除' : '删除失败', icon: ok ? 'success' : 'none' });
-                if (ok)
-                    this.applyDayUi();
-            },
+        await this.withPhoneGuard(async () => {
+            wx.showModal({
+                title: '确认删除',
+                content: '确定要删除这个任务吗？',
+                confirmText: '删除',
+                success: async (res) => {
+                    if (!res.confirm)
+                        return;
+                    const ok = await schedule_1.scheduleStore.deleteTaskById(id);
+                    wx.showToast({ title: ok ? '已删除' : '删除失败', icon: ok ? 'success' : 'none' });
+                    if (ok)
+                        this.applyDayUi();
+                },
+            });
         });
     },
-    onOpenAlarmForTask(e) {
+    async onOpenAlarmForTask(e) {
         const id = e.currentTarget.dataset.id;
         if (!id)
             return;
-        const plan = this.data.plansForDay.find((p) => p.taskId === id);
-        const initial = (plan === null || plan === void 0 ? void 0 : plan.alarm) || '09:00';
-        const parts = initial.split(':');
-        const alarmPickerValue = parts.length === 2
-            ? `${String(parts[0]).padStart(2, '0')}:${String(parts[1]).padStart(2, '0')}`
-            : '09:00';
-        this.setData({
-            sheetAlarm: true,
-            alarmContext: 'task',
-            alarmTaskId: id,
-            alarmPickerValue,
+        await this.withPhoneGuard(async () => {
+            const plan = this.data.plansForDay.find((p) => p.taskId === id);
+            const initial = (plan === null || plan === void 0 ? void 0 : plan.alarm) || '09:00';
+            const parts = initial.split(':');
+            const alarmPickerValue = parts.length === 2
+                ? `${String(parts[0]).padStart(2, '0')}:${String(parts[1]).padStart(2, '0')}`
+                : '09:00';
+            this.setData({
+                sheetAlarm: true,
+                alarmContext: 'task',
+                alarmTaskId: id,
+                alarmPickerValue,
+            });
         });
     },
-    onActionTap(e) {
+    async onActionTap(e) {
         const ds = e.currentTarget.dataset;
         const done = ds.done === true || ds.done === 'true';
         const expired = ds.expired === true || ds.expired === 'true';
         const future = ds.future === true || ds.future === 'true';
         if (done || expired || future || !ds.id)
             return;
-        if (ds.type === schedule_2.ScheduleType.relax && ds.resourceId) {
-            wx.navigateTo({ url: `/pages/relax-detail/relax-detail?id=${encodeURIComponent(ds.resourceId)}` });
-            return;
-        }
-        if (ds.type === schedule_2.ScheduleType.chat) {
-            wx.switchTab({ url: '/pages/chat/chat' });
-            return;
-        }
-        const title = ds.title || '任务';
-        const score = Number(ds.score) || 0;
-        wx.showModal({
-            title: '打卡确认',
-            content: `确认完成「${title}」吗？完成后将获得 ${score} 积分`,
-            confirmText: '确认',
-            success: async (res) => {
-                if (!res.confirm)
-                    return;
-                const ok = await schedule_1.scheduleStore.checkinTaskById(ds.id);
-                wx.showToast({ title: ok ? '打卡成功' : '打卡失败', icon: ok ? 'success' : 'none' });
-                if (ok)
-                    this.applyDayUi();
-            },
+        await this.withPhoneGuard(async () => {
+            if (ds.type === schedule_2.ScheduleType.relax && ds.resourceId) {
+                wx.navigateTo({ url: `/pages/relax-detail/relax-detail?id=${encodeURIComponent(ds.resourceId)}` });
+                return;
+            }
+            if (ds.type === schedule_2.ScheduleType.chat) {
+                wx.switchTab({ url: '/pages/chat/chat' });
+                return;
+            }
+            const title = ds.title || '任务';
+            const score = Number(ds.score) || 0;
+            wx.showModal({
+                title: '打卡确认',
+                content: `确认完成「${title}」吗？完成后将获得 ${score} 积分`,
+                confirmText: '确认',
+                success: async (res) => {
+                    if (!res.confirm)
+                        return;
+                    const ok = await schedule_1.scheduleStore.checkinTaskById(ds.id);
+                    wx.showToast({ title: ok ? '打卡成功' : '打卡失败', icon: ok ? 'success' : 'none' });
+                    if (ok)
+                        this.applyDayUi();
+                },
+            });
         });
     },
     resetAddForm() {
@@ -282,8 +314,10 @@ Page({
         });
     },
     async onOpenAdd() {
-        this.resetAddForm();
-        this.setData({ sheetAdd: true });
+        await this.withPhoneGuard(async () => {
+            this.resetAddForm();
+            this.setData({ sheetAdd: true });
+        });
     },
     async openEditModal(schedule) {
         var _a;
@@ -469,6 +503,9 @@ Page({
     },
     async onSubmitAdd() {
         if (this.data.submitting)
+            return;
+        const guarded = await (0, phone_guard_1.openPhoneGuardPromise)(() => this.phoneGuardOpenSheet(), () => this.phoneGuardCloseSheet());
+        if (!guarded)
             return;
         const selectedDay = new Date(this.data.selectedDayTs);
         const checkinTime = (0, schedule_date_1.toCheckinTimeString)(selectedDay);

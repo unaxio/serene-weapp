@@ -52,6 +52,7 @@ Page({
         dialogHeightPx: 280,
         digitalPortraitUrl: '/assets/images/portrait.png',
         showPhoneBindSheet: false,
+        phoneBindRestoreOfflineOnly: false,
     },
     syncDigitalPortraitUrl() {
         const photo = persona_1.personaStore.getSelectionByMode(MODE).digitalPersonaPhoto;
@@ -203,13 +204,16 @@ Page({
         await this.enterChatText();
     },
     onPhoneBindSheetClose() {
-        this.setData({ showPhoneBindSheet: false });
+        this.setData({ showPhoneBindSheet: false, phoneBindRestoreOfflineOnly: false });
     },
     onPhoneBindSheetBound() {
-        this.setData({ showPhoneBindSheet: false });
+        this.setData({ showPhoneBindSheet: false, phoneBindRestoreOfflineOnly: false });
     },
     async onStartChat() {
-        const ok = await (0, phone_guard_1.openPhoneGuardPromise)(() => this.setData({ showPhoneBindSheet: true }), () => this.setData({ showPhoneBindSheet: false }));
+        const ok = await (0, phone_guard_1.openPhoneGuardPromise)(() => this.setData({
+            showPhoneBindSheet: true,
+            phoneBindRestoreOfflineOnly: (0, phone_guard_1.isRestoreOfflineLoginOnly)(),
+        }), () => this.setData({ showPhoneBindSheet: false, phoneBindRestoreOfflineOnly: false }));
         if (!ok)
             return;
         (0, default_digital_persona_1.applyDefaultDigitalPersonaForChat)();

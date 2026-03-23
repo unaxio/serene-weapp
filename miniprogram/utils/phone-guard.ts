@@ -31,7 +31,7 @@ export function openPhoneGuardPromise(openSheet: () => void, onClose: () => void
   })
 }
 
-/** 由 phone-bind-sheet 在用户完成授权并调后端成功后调用 */
+/** 由 phone-bind-sheet 在绑定成功或离线恢复成功后调用 */
 export function resolvePhoneGuard(ok: boolean) {
   const p = pending
   pending = null
@@ -43,4 +43,11 @@ export function resolvePhoneGuard(ok: boolean) {
 
 export function hasPendingPhoneGuard(): boolean {
   return pending != null
+}
+
+/** serene_offline 且 userInfo 已有 phone：只需清除本地 offline，勿调微信 getPhoneNumber */
+export function isRestoreOfflineLoginOnly(): boolean {
+  if (!isSereneOffline()) return false
+  const p = userInfoStore.userInfo?.phone
+  return typeof p === 'string' && p.trim().length > 0
 }
