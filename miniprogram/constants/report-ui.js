@@ -3,7 +3,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.REPORT_UI = void 0;
 /**
  * 与 vue3-src/i18n/locales/zh-CN.json → reportModal 一致。
- * Chat 模式关闭按钮见 reportModal.closeReportButtonChat（ReportList 里 ReportModal 也用 mode=Chat）。
+ * Chat 模式关闭按钮见 reportModal.closeReportButtonChat（与 Vue ReportList / ReportModal 文案对齐）。
  */
 exports.REPORT_UI = {
     title: '今日情绪解码',

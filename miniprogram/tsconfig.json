@@ -13,6 +13,6 @@
     "noUnusedLocals": false,
     "noUnusedParameters": false
   },
-  "include": ["./**/*.ts", "../typings/**/*.d.ts"],
+  "include": ["./**/*.ts", "./types/**/*.d.ts", "../typings/**/*.d.ts"],
   "exclude": ["node_modules"]
 }

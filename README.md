@@ -46,7 +46,7 @@
 ## 与 Vue 版的差异 / 适合逐页细化的方向
 
 - **Chat**：已具备 idle、选人设、SSE、结束对话、生成报告、简化 UI；原 `ChatDialog`/`DigitalHuman`/复杂样式可逐页对齐 `vue3-src`。
-- **Report**：`report-modal` 仅摘要级展示 + 下载 Toast；完整报告块、图表、样式可对齐 `vue3-src/components/report/*`。
+- **Report**：`report-list` + `report-detail`；完整块、图表可对齐 `vue3-src/components/report/*`。
 - **Schedule（知行）**：已按 `ScheduleComponent` + 添加/提醒/重复底部弹窗重写；细节仍可继续对齐 Vue。
 - **Profile**：无 Calendar/KeywordsPanel/Mood 图标等复杂块；设置、改密、疗愈值入口已有。
 - **Relax**：标签 + 网格 + 详情 + 音频；滚动恢复、更细交互可对齐 `RelaxPage.vue`。
