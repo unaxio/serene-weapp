@@ -46,7 +46,8 @@
   box-sizing: border-box;
 }
 
-.avatar {
+/* 微信 open-data 头像，与原 image.avatar 同尺寸 */
+.avatar-open-data {
   width: 100%;
   height: 100%;
   display: block;

@@ -3,12 +3,20 @@
   <view class="profile-shell">
   <view class="profile-inner">
     <view class="user-info-section">
+      <!-- 头像/昵称由微信 open-data 渲染，无需用户授权；策略见官方 open-data 文档与社区公告 -->
       <view class="avatar-wrap">
-        <image class="avatar" src="/assets/images/default_avatar.png" mode="aspectFill" />
+        <open-data
+          class="avatar-open-data"
+          type="userAvatarUrl"
+          lang="zh_CN"
+          default-avatar="/assets/images/default_avatar.png"
+        />
       </view>
       <view class="user-meta">
         <view class="line1">
-          <text class="nick">{{ nickName }}</text>
+          <view class="nick">
+            <open-data type="userNickName" lang="zh_CN" default-text="{{ nickName }}" />
+          </view>
           <text class="badge">{{ badgeText }}</text>
         </view>
         <view class="points-row" bindtap="goPoints" hover-class="points-row--hover" hover-stay-time="80">
