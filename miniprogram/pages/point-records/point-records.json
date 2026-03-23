@@ -1,1 +1,5 @@
-{ "navigationBarTitleText": "疗愈值记录" }
+{
+  "navigationBarTitleText": "疗愈值记录",
+  "navigationBarBackgroundColor": "#ffffff",
+  "backgroundColor": "#f5f7fa"
+}
