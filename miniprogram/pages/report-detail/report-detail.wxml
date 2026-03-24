@@ -3,6 +3,10 @@
   <view class="report-shell">
     <scroll-view scroll-y class="report-scroll" enhanced show-scrollbar="{{ false }}">
       <view class="overview">
+        <view class="logo-wrapper">
+          <image class="logo-h-img" src="/assets/images/logo-h.png" mode="aspectFit" />
+        </view>
+        <image class="decoration-img" src="/assets/images/ai_report.png" mode="aspectFit" />
         <view class="title-badge">
           <view class="title-badge-avatar-wrap">
             <open-data
@@ -95,4 +99,6 @@
       <view class="btn-primary" bindtap="onDoneTap">{{ labels.closeReportButtonText }}</view>
     </view>
   </view>
+
+  <canvas type="2d" id="reportExportCanvas" class="report-export-canvas"></canvas>
 </view>

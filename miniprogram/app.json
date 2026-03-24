@@ -48,6 +48,11 @@
       }
     ]
   },
+  "permission": {
+    "scope.writePhotosAlbum": {
+      "desc": "用于将情绪评估报告保存为图片到你的相册"
+    }
+  },
   "style": "v2",
   "componentFramework": "glass-easel",
   "lazyCodeLoading": "requiredComponents",

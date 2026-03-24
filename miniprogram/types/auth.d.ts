@@ -12,6 +12,8 @@ export interface AuthUserData {
   agreementVersions?: Record<string, number>
   /** 绑定微信手机号后由服务端写入；无则视为游客态 */
   phone?: string
+  avatarUrl?: string
+  avatar_url?: string
 }
 
 /** 兼容包装：{ statusCode, data } */

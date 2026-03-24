@@ -36,6 +36,14 @@
   margin-bottom: 32rpx;
 }
 
+/* 头像尺寸由外层决定，chooseAvatar 必须用 button，做成透明覆盖层避免 button 默认块级撑布局 */
+.avatar-hitbox {
+  position: relative;
+  width: 108rpx;
+  height: 108rpx;
+  flex-shrink: 0;
+}
+
 .avatar-wrap {
   width: 108rpx;
   height: 108rpx;
@@ -44,6 +52,26 @@
   flex-shrink: 0;
   border: 4rpx solid #fff;
   box-sizing: border-box;
+}
+
+.avatar-choose-cover {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 108rpx !important;
+  height: 108rpx !important;
+  padding: 0;
+  margin: 0;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  overflow: hidden;
+  line-height: 0;
+  box-sizing: border-box;
+}
+
+.avatar-choose-cover::after {
+  border: none;
 }
 
 /* 微信 open-data 头像，与原 image.avatar 同尺寸 */
@@ -86,9 +114,11 @@
 
 .line1 {
   display: flex;
+  flex-direction: row;
+  flex-wrap: nowrap;
   align-items: center;
-  flex-wrap: wrap;
   gap: 16rpx;
+  min-width: 0;
 }
 
 .nick {
@@ -97,7 +127,33 @@
   color: #1d2129;
 }
 
+.nick-input-wrap {
+  flex-shrink: 0;
+  flex-grow: 0;
+  max-width: 216rpx;
+  overflow: hidden;
+  box-sizing: border-box;
+}
+
+.nick-input {
+  display: block;
+  width: 100%;
+  height: 48rpx;
+  line-height: 48rpx;
+  font-size: 36rpx;
+  font-weight: 600;
+  color: #1d2129;
+  padding: 0;
+  margin: 0;
+  background: transparent;
+  border: none;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .badge {
+  flex-shrink: 0;
   font-size: 28rpx;
   font-weight: 500;
   color: #40326e;
@@ -133,7 +189,7 @@
   position: absolute;
   top: 0;
   right: 0;
-  height: 72rpx;
+  height: 54rpx;
   padding: 0 8rpx;
   display: flex;
   flex-direction: row;

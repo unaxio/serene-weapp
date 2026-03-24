@@ -16,6 +16,8 @@ export interface UserInfo {
   questionnaireResult?: unknown
   /** 绑定微信手机号后有值 */
   phone?: string
+  /** 用户头像 URL（服务端存储，非微信 open-data） */
+  avatarUrl?: string
 }
 
 type Listener = () => void
@@ -201,6 +203,7 @@ class UserInfoStore {
           const userData = parseUserFromStatus(raw)
           if (userData) {
             authLog('解析用户成功，userId=', userData.id)
+            const avatarRaw = userData.avatarUrl ?? userData.avatar_url
             const userInfo: UserInfo = {
               restored: false,
               id: userData.id,
@@ -213,6 +216,7 @@ class UserInfoStore {
               birthday: userData.birthday || '',
               questionnaireResult: userData.questionnaireResult,
               phone: typeof userData.phone === 'string' ? userData.phone : undefined,
+              avatarUrl: typeof avatarRaw === 'string' && avatarRaw.trim() ? avatarRaw.trim() : undefined,
             }
             this.setUserInfo(userInfo)
             return true
@@ -256,6 +260,13 @@ class UserInfoStore {
       this.userInfo.questionnaireResult = result
       this.notify()
     }
+  }
+
+  mergeUserPatch(patch: Partial<Pick<UserInfo, 'nickName' | 'avatarUrl'>>) {
+    if (!this.userInfo) return
+    if (patch.nickName !== undefined) this.userInfo.nickName = patch.nickName
+    if (patch.avatarUrl !== undefined) this.userInfo.avatarUrl = patch.avatarUrl
+    this.notify()
   }
 
   logout() {

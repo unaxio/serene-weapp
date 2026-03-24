@@ -39,23 +39,53 @@
   height: 24rpx;
 }
 
-/* 概览：对齐 OverviewSection.vue */
+/* 概览：Vue OverviewSection — logo-wrapper + .decoration-image（375 稿 px×2 → rpx） */
 .overview {
   position: relative;
-  padding: 8rpx 8rpx 36rpx;
-  margin-bottom: 8rpx;
+  padding: 8rpx 304rpx 0 8rpx;
+  box-sizing: border-box;
   overflow: hidden;
+}
+
+.logo-wrapper {
+  position: absolute;
+  top: 8rpx;
+  right: 8rpx;
+  /* 设计稿约 128×26px */
+  width: 256rpx;
+  height: 52rpx;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.logo-h-img {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+/* 对齐 Vue：.decoration-image 128×128px 正方形容器 + img object-fit:contain → 小程序 aspectFit */
+.decoration-img {
+  position: absolute;
+  right: 32rpx;
+  bottom: -40rpx;
+  width: 256rpx;
+  height: 256rpx;
+  z-index: 2;
+  pointer-events: none;
 }
 
 .title-badge {
   display: inline-flex;
   flex-direction: row;
   align-items: center;
+  max-width: 100%;
   height: 72rpx;
   padding: 0 42rpx 0 12rpx;
-  background-color: #edeefd;
+  background-color: rgba(237, 238, 253, 0.62);
   border-radius: 36rpx;
   margin-bottom: 20rpx;
+  box-sizing: border-box;
 }
 
 .title-badge-avatar-wrap {
@@ -113,6 +143,8 @@
   font-size: 24rpx;
   color: #1d2129;
   line-height: 1.5;
+  padding-bottom: 16rpx;
+  box-sizing: border-box;
 }
 
 .overview-meta .hl {
@@ -304,4 +336,13 @@
   color: #fff;
   background: #6962ff;
   border-radius: 16rpx;
+}
+
+/* 离屏导出用，不参与布局 */
+.report-export-canvas {
+  position: fixed;
+  left: -4000px;
+  top: 0;
+  width: 10px;
+  height: 10px;
 }

@@ -174,7 +174,7 @@ class UserInfoStore {
         }
         (0, common_1.authLog)('checkAuthStatus 新起一轮（将分配 inFlight）');
         const work = async () => {
-            var _a;
+            var _a, _b;
             this.isLoading = true;
             this.notify();
             try {
@@ -191,10 +191,11 @@ class UserInfoStore {
                     const userData = parseUserFromStatus(raw);
                     if (userData) {
                         (0, common_1.authLog)('解析用户成功，userId=', userData.id);
+                        const avatarRaw = (_a = userData.avatarUrl) !== null && _a !== void 0 ? _a : userData.avatar_url;
                         const userInfo = {
                             restored: false,
                             id: userData.id,
-                            points: (_a = userData.points) !== null && _a !== void 0 ? _a : 0,
+                            points: (_b = userData.points) !== null && _b !== void 0 ? _b : 0,
                             username: userData.username || '',
                             role: userData.role || '',
                             accessToken: token,
@@ -203,6 +204,7 @@ class UserInfoStore {
                             birthday: userData.birthday || '',
                             questionnaireResult: userData.questionnaireResult,
                             phone: typeof userData.phone === 'string' ? userData.phone : undefined,
+                            avatarUrl: typeof avatarRaw === 'string' && avatarRaw.trim() ? avatarRaw.trim() : undefined,
                         };
                         this.setUserInfo(userInfo);
                         return true;
@@ -246,6 +248,15 @@ class UserInfoStore {
             this.userInfo.questionnaireResult = result;
             this.notify();
         }
+    }
+    mergeUserPatch(patch) {
+        if (!this.userInfo)
+            return;
+        if (patch.nickName !== undefined)
+            this.userInfo.nickName = patch.nickName;
+        if (patch.avatarUrl !== undefined)
+            this.userInfo.avatarUrl = patch.avatarUrl;
+        this.notify();
     }
     logout() {
         this.setUserInfo(null);

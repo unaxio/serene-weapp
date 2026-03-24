@@ -4,6 +4,9 @@ const report_ui_1 = require("../../constants/report-ui");
 const report_keywords_1 = require("../../utils/report-keywords");
 const word_cloud_1 = require("../../utils/word-cloud");
 const report_storage_1 = require("../../utils/report-storage");
+const album_auth_1 = require("../../utils/album-auth");
+const report_canvas_export_1 = require("../../utils/report-canvas-export");
+const common_1 = require("../../utils/common");
 function getStrLenVisual(text) {
     let len = 0;
     for (let i = 0; i < text.length; i++) {
@@ -174,8 +177,37 @@ Page({
             }
         }
     },
-    onDownloadTap() {
-        wx.showToast({ title: '敬请期待', icon: 'none' });
+    async onDownloadTap() {
+        const self = this;
+        if (self._reportExporting)
+            return;
+        self._reportExporting = true;
+        wx.showLoading({ title: '生成图片…', mask: true });
+        try {
+            const ok = await (0, album_auth_1.ensureWritePhotosAlbum)();
+            if (!ok) {
+                wx.hideLoading();
+                return;
+            }
+            const snap = this.data;
+            const tempPath = await (0, report_canvas_export_1.exportReportToTempFilePath)(self, snap);
+            await new Promise((resolve, reject) => {
+                wx.saveImageToPhotosAlbum({
+                    filePath: tempPath,
+                    success: () => resolve(),
+                    fail: (e) => reject(e),
+                });
+            });
+            wx.showToast({ title: '已保存到相册', icon: 'success' });
+        }
+        catch (e) {
+            (0, common_1.printError)('[report-detail] download', e);
+            wx.showToast({ title: '保存失败', icon: 'none' });
+        }
+        finally {
+            wx.hideLoading();
+            self._reportExporting = false;
+        }
     },
     onDoneTap() {
         wx.navigateBack({

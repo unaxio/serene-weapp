@@ -5,6 +5,34 @@
     <text class="phone-bind-title">{{ restoreOfflineOnly ? restoreTitle : title }}</text>
     <text wx:if="{{ restoreOfflineOnly }}" class="phone-bind-sub">{{ restoreSubtitle }}</text>
     <text wx:elif="{{ subtitle }}" class="phone-bind-sub">{{ subtitle }}</text>
+
+    <view wx:if="{{ !restoreOfflineOnly && needProfileFields }}" class="phone-bind-profile">
+      <text class="phone-bind-profile-hint">完善头像与昵称</text>
+      <view class="phone-bind-profile-row">
+        <text class="phone-bind-profile-label">头像</text>
+        <button
+          class="phone-bind-avatar-btn"
+          open-type="chooseAvatar"
+          bindchooseavatar="onChooseAvatar"
+          disabled="{{ profileBusy }}"
+        >
+          <image class="phone-bind-avatar-img" src="{{ profileAvatarDisplay }}" mode="aspectFill" />
+        </button>
+      </view>
+      <view class="phone-bind-profile-row phone-bind-profile-row--nick">
+        <text class="phone-bind-profile-label">昵称</text>
+        <input
+          class="phone-bind-nick-input"
+          type="nickname"
+          value="{{ nicknameDraft }}"
+          placeholder="点击输入或选用微信昵称"
+          disabled="{{ profileBusy }}"
+          bindinput="onNicknameInput"
+          bindblur="onNicknameBlur"
+        />
+      </view>
+    </view>
+
     <button
       wx:if="{{ restoreOfflineOnly }}"
       class="phone-bind-btn"
@@ -15,10 +43,10 @@
     </button>
     <button
       wx:else
-      class="phone-bind-btn"
+      class="phone-bind-btn {{ phoneReady ? '' : 'phone-bind-btn--disabled' }}"
       open-type="getPhoneNumber"
       bindgetphonenumber="onGetPhoneNumber"
-      disabled="{{ binding }}"
+      disabled="{{ binding || !phoneReady || profileBusy }}"
     >
       {{ binding ? '请稍候…' : '同意并继续' }}
     </button>

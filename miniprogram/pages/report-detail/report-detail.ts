@@ -7,6 +7,9 @@ import {
   clearReportDetailPayload,
   REPORT_FLOW_DONE_KEY,
 } from '../../utils/report-storage'
+import { ensureWritePhotosAlbum } from '../../utils/album-auth'
+import { exportReportToTempFilePath, type ReportCanvasPageData } from '../../utils/report-canvas-export'
+import { printError } from '../../utils/common'
 
 function getStrLenVisual(text: string): number {
   let len = 0
@@ -190,8 +193,36 @@ Page({
     }
   },
 
-  onDownloadTap() {
-    wx.showToast({ title: '敬请期待', icon: 'none' })
+  async onDownloadTap() {
+    const self = this as WechatMiniprogram.Page.Instance<WechatMiniprogram.IAnyObject, WechatMiniprogram.IAnyObject> & {
+      _reportExporting?: boolean
+    }
+    if (self._reportExporting) return
+    self._reportExporting = true
+    wx.showLoading({ title: '生成图片…', mask: true })
+    try {
+      const ok = await ensureWritePhotosAlbum()
+      if (!ok) {
+        wx.hideLoading()
+        return
+      }
+      const snap = this.data as unknown as ReportCanvasPageData
+      const tempPath = await exportReportToTempFilePath(self, snap)
+      await new Promise<void>((resolve, reject) => {
+        wx.saveImageToPhotosAlbum({
+          filePath: tempPath,
+          success: () => resolve(),
+          fail: (e) => reject(e),
+        })
+      })
+      wx.showToast({ title: '已保存到相册', icon: 'success' })
+    } catch (e) {
+      printError('[report-detail] download', e)
+      wx.showToast({ title: '保存失败', icon: 'none' })
+    } finally {
+      wx.hideLoading()
+      self._reportExporting = false
+    }
   },
 
   onDoneTap() {

@@ -1,12 +1,15 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 const userinfo_1 = require("../../stores/userinfo");
+const common_1 = require("../../utils/common");
+const user_profile_1 = require("../../utils/user-profile");
 const rootTab_1 = require("../../stores/rootTab");
 const auth_guard_1 = require("../../utils/auth-guard");
 const storage_1 = require("../../utils/storage");
 const phone_guard_1 = require("../../utils/phone-guard");
 const mood_1 = require("../../api/mood");
 const mood_2 = require("../../utils/mood");
+const DEFAULT_AVATAR = '/assets/images/default_avatar.png';
 function badgeForPoints(points) {
     if (points < 1000)
         return 'Lv.1 初探者';
@@ -80,6 +83,9 @@ Page({
     data: {
         hasBoundPhone: false,
         showPhoneBindSheet: false,
+        displayAvatarUrl: DEFAULT_AVATAR,
+        profileAvatarBusy: false,
+        profileNickBusy: false,
         nickName: '',
         points: 0,
         badgeText: 'Lv.1 初探者',
@@ -122,12 +128,63 @@ Page({
         const phone = u === null || u === void 0 ? void 0 : u.phone;
         const hasPhone = typeof phone === 'string' && phone.trim().length > 0;
         const hasBoundPhone = hasPhone && !(0, storage_1.isSereneOffline)();
+        const av = ((u === null || u === void 0 ? void 0 : u.avatarUrl) || '').trim();
         this.setData({
             hasBoundPhone,
-            nickName: (u === null || u === void 0 ? void 0 : u.nickName) || (u === null || u === void 0 ? void 0 : u.username) || '用户',
+            displayAvatarUrl: av || DEFAULT_AVATAR,
+            nickName: (u === null || u === void 0 ? void 0 : u.nickName) || (u === null || u === void 0 ? void 0 : u.username) || '',
             points: (_a = u === null || u === void 0 ? void 0 : u.points) !== null && _a !== void 0 ? _a : 0,
             badgeText: badgeForPoints((_b = u === null || u === void 0 ? void 0 : u.points) !== null && _b !== void 0 ? _b : 0),
         });
+    },
+    async onProfileChooseAvatar(e) {
+        if (this.data.profileAvatarBusy)
+            return;
+        const d = e.detail;
+        const temp = d.avatarUrl;
+        if (!temp)
+            return;
+        this.setData({ profileAvatarBusy: true, displayAvatarUrl: temp });
+        try {
+            await (0, user_profile_1.syncAvatarFromWxTempFile)(temp);
+            wx.showToast({ title: '头像已更新', icon: 'success' });
+            this.syncProfileHeader();
+        }
+        catch (err) {
+            (0, common_1.printError)('[profile] avatar', err);
+            wx.showToast({ title: '头像更新失败', icon: 'none' });
+            this.syncProfileHeader();
+        }
+        finally {
+            this.setData({ profileAvatarBusy: false });
+        }
+    },
+    onProfileNickInput(e) {
+        this.setData({ nickName: e.detail.value || '' });
+    },
+    async onProfileNickBlur(e) {
+        var _a;
+        if (this.data.profileNickBusy)
+            return;
+        const v = (e.detail.value || '').trim();
+        const storeNick = (((_a = userinfo_1.userInfoStore.userInfo) === null || _a === void 0 ? void 0 : _a.nickName) || '').trim();
+        if (!v || v === storeNick)
+            return;
+        this.setData({ profileNickBusy: true });
+        try {
+            await (0, user_profile_1.syncNickName)(v);
+            wx.showToast({ title: '昵称已更新', icon: 'success' });
+            this.syncProfileHeader();
+        }
+        catch (err) {
+            (0, common_1.printError)('[profile] nick', err);
+            wx.showToast({ title: '昵称更新失败', icon: 'none' });
+            const u = userinfo_1.userInfoStore.userInfo;
+            this.setData({ nickName: ((u === null || u === void 0 ? void 0 : u.nickName) || (u === null || u === void 0 ? void 0 : u.username) || '').trim() });
+        }
+        finally {
+            this.setData({ profileNickBusy: false });
+        }
     },
     onOpenPhoneBindSheet() {
         this.setData({

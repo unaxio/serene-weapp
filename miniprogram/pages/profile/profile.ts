@@ -1,4 +1,6 @@
 import { userInfoStore } from '../../stores/userinfo'
+import { printError } from '../../utils/common'
+import { syncAvatarFromWxTempFile, syncNickName } from '../../utils/user-profile'
 import { rootTabStore } from '../../stores/rootTab'
 import { ensureSessionOnShow } from '../../utils/auth-guard'
 import { isSereneOffline } from '../../utils/storage'
@@ -41,6 +43,37 @@ function buildMoodMap(items: MoodItem[]): Record<string, MoodItem> {
     if (it.dateKey) map[it.dateKey] = it
   }
   return map
+}
+
+const DEFAULT_AVATAR = '/assets/images/default_avatar.png'
+
+/** 无服务端昵称时，用真实 value 展示提示（避免 placeholder 导致宽度只按空串算） */
+const PROFILE_NICK_DEFAULT = '点击输入昵称'
+
+/** 昵称展示区宽度（rpx）：与 .nick-input font-size 36rpx 对齐，最多按 6 个汉字宽封顶 */
+const NICK_INPUT_FONT_RPX = 36
+const NICK_INPUT_MAX_UNITS = 6
+
+function resolveProfileNickDisplay(storeNickName: string): string {
+  const t = storeNickName.trim()
+  return t || PROFILE_NICK_DEFAULT
+}
+
+function nickVisualUnits(text: string): number {
+  let units = 0
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i]!
+    units += /[\u4e00-\u9fa5\uff00-\uffef\u3000-\u303f]/.test(ch) ? 1 : 0.5
+  }
+  return units
+}
+
+function nickInputWrapWidthRpx(nickName: string): number {
+  const trimmed = nickName.trim()
+  if (!trimmed) return 3 * NICK_INPUT_FONT_RPX
+  const u = nickVisualUnits(trimmed)
+  const slots = Math.min(NICK_INPUT_MAX_UNITS, Math.max(1, Math.ceil(u)))
+  return slots * NICK_INPUT_FONT_RPX
 }
 
 type CalendarDayView = {
@@ -95,7 +128,11 @@ Page({
   data: {
     hasBoundPhone: false,
     showPhoneBindSheet: false,
-    nickName: '',
+    displayAvatarUrl: DEFAULT_AVATAR,
+    profileAvatarBusy: false,
+    profileNickBusy: false,
+    nickName: PROFILE_NICK_DEFAULT,
+    nickInputWrapWidthRpx: nickInputWrapWidthRpx(PROFILE_NICK_DEFAULT),
     points: 0,
     badgeText: 'Lv.1 初探者',
     moodScore: null as number | null,
@@ -137,12 +174,91 @@ Page({
     const phone = u?.phone
     const hasPhone = typeof phone === 'string' && phone.trim().length > 0
     const hasBoundPhone = hasPhone && !isSereneOffline()
+    const av = (u?.avatarUrl || '').trim()
+    const storeNick = (u?.nickName || '').trim()
+    const displayNick = resolveProfileNickDisplay(storeNick)
     this.setData({
       hasBoundPhone,
-      nickName: u?.nickName || u?.username || '用户',
+      displayAvatarUrl: av || DEFAULT_AVATAR,
+      nickName: displayNick,
+      nickInputWrapWidthRpx: nickInputWrapWidthRpx(displayNick),
       points: u?.points ?? 0,
       badgeText: badgeForPoints(u?.points ?? 0),
     })
+  },
+
+  async onProfileChooseAvatar(e: WechatMiniprogram.CustomEvent) {
+    if (this.data.profileAvatarBusy) return
+    const d = e.detail as { avatarUrl?: string }
+    const temp = d.avatarUrl
+    if (!temp) return
+    this.setData({ profileAvatarBusy: true, displayAvatarUrl: temp })
+    try {
+      await syncAvatarFromWxTempFile(temp)
+      wx.showToast({ title: '头像已更新', icon: 'success' })
+      this.syncProfileHeader()
+    } catch (err: unknown) {
+      printError('[profile] avatar', err)
+      wx.showToast({ title: '头像更新失败', icon: 'none' })
+      this.syncProfileHeader()
+    } finally {
+      this.setData({ profileAvatarBusy: false })
+    }
+  },
+
+  onProfileNickFocus() {
+    if (this.data.nickName === PROFILE_NICK_DEFAULT) {
+      this.setData({
+        nickName: '',
+        nickInputWrapWidthRpx: nickInputWrapWidthRpx(''),
+      })
+    }
+  },
+
+  onProfileNickInput(e: WechatMiniprogram.Input) {
+    const v = e.detail.value || ''
+    this.setData({
+      nickName: v,
+      nickInputWrapWidthRpx: nickInputWrapWidthRpx(v),
+    })
+  },
+
+  async onProfileNickBlur(e: WechatMiniprogram.InputBlur) {
+    if (this.data.profileNickBusy) return
+    const v = (e.detail.value || '').trim()
+    const storeNick = (userInfoStore.userInfo?.nickName || '').trim()
+    const display = resolveProfileNickDisplay(storeNick)
+
+    if (!v || v === PROFILE_NICK_DEFAULT) {
+      this.setData({
+        nickName: display,
+        nickInputWrapWidthRpx: nickInputWrapWidthRpx(display),
+      })
+      return
+    }
+    if (v === storeNick) {
+      this.setData({
+        nickName: display,
+        nickInputWrapWidthRpx: nickInputWrapWidthRpx(display),
+      })
+      return
+    }
+
+    this.setData({ profileNickBusy: true })
+    try {
+      await syncNickName(v)
+      wx.showToast({ title: '昵称已更新', icon: 'success' })
+      this.syncProfileHeader()
+    } catch (err: unknown) {
+      printError('[profile] nick', err)
+      wx.showToast({ title: '昵称更新失败', icon: 'none' })
+      this.setData({
+        nickName: display,
+        nickInputWrapWidthRpx: nickInputWrapWidthRpx(display),
+      })
+    } finally {
+      this.setData({ profileNickBusy: false })
+    }
   },
 
   onOpenPhoneBindSheet() {

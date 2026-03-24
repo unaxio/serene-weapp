@@ -3,7 +3,20 @@
   <view class="profile-shell">
   <view class="profile-inner">
     <view class="user-info-section">
-      <view class="avatar-wrap">
+      <view wx:if="{{ hasBoundPhone }}" class="avatar-hitbox">
+        <view class="avatar-wrap">
+          <image class="avatar-open-data" src="{{ displayAvatarUrl }}" mode="aspectFill" />
+        </view>
+        <button
+          size="default"
+          class="avatar-choose-cover"
+          open-type="chooseAvatar"
+          bindchooseavatar="onProfileChooseAvatar"
+          disabled="{{ profileAvatarBusy }}"
+          hover-class="none"
+        />
+      </view>
+      <view wx:else class="avatar-wrap">
         <open-data
           class="avatar-open-data"
           type="userAvatarUrl"
@@ -14,8 +27,16 @@
       <block wx:if="{{ hasBoundPhone }}">
         <view class="user-meta">
           <view class="line1">
-            <view class="nick">
-              <open-data type="userNickName" lang="zh_CN" default-text="{{ nickName }}" />
+            <view class="nick-input-wrap" style="width: {{ nickInputWrapWidthRpx }}rpx;">
+              <input
+                class="nick-input"
+                type="nickname"
+                value="{{ nickName }}"
+                disabled="{{ profileNickBusy }}"
+                bindfocus="onProfileNickFocus"
+                bindinput="onProfileNickInput"
+                bindblur="onProfileNickBlur"
+              />
             </view>
             <text class="badge">{{ badgeText }}</text>
           </view>
@@ -45,7 +66,7 @@
       visible="{{ showPhoneBindSheet }}"
       restore-offline-only="{{ phoneBindRestoreOfflineOnly }}"
       title="手机号快捷登录"
-      subtitle="验证手机号后可使用完整功能"
+      subtitle="申请获取并验证你的手机号用于登录"
       bind:close="onPhoneBindSheetClose"
       bind:bound="onPhoneBindSheetBound"
     />

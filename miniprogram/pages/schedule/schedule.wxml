@@ -238,7 +238,7 @@
     visible="{{ showPhoneBindSheet }}"
     restore-offline-only="{{ phoneBindRestoreOfflineOnly }}"
     title="需要绑定手机号"
-    subtitle="验证手机号后可使用完整功能"
+    subtitle="申请获取并验证你的手机号用于登录"
     bind:close="onPhoneBindSheetClose"
     bind:bound="onPhoneBindSheetBound"
   />
