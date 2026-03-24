@@ -129,16 +129,38 @@
   background-color: rgba(255, 255, 255, 0.2);
 }
 
-.play-glyph {
-  color: #fff;
-  font-size: 40rpx;
-  line-height: 1;
-  margin-left: 6rpx;
+.transport-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
 }
 
-.play-glyph--pause {
-  margin-left: 0;
-  font-size: 36rpx;
+.transport-icon--play {
+  padding-left: 8rpx;
+}
+
+/* 朝右的三角形 */
+.play-triangle {
+  width: 0;
+  height: 0;
+  border-style: solid;
+  border-width: 22rpx 0 22rpx 34rpx;
+  border-color: transparent transparent transparent #fff;
+  box-sizing: border-box;
+}
+
+.transport-icon--pause {
+  flex-direction: row;
+  gap: 12rpx;
+}
+
+.pause-bar {
+  width: 12rpx;
+  height: 40rpx;
+  background-color: #fff;
+  border-radius: 3rpx;
 }
 
 .progress-wrap {

@@ -144,6 +144,7 @@ Page({
         const ctx = wx.createInnerAudioContext();
         ext.innerAudio = ctx;
         ctx.loop = true;
+        ctx.autoplay = true;
         ctx.src = url;
         ctx.onCanplay(() => {
             const dur = ctx.duration;

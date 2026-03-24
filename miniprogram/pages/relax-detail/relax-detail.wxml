@@ -32,8 +32,13 @@
           hover-class="play-button--hover"
           hover-stay-time="80"
         >
-          <text wx:if="{{ playing }}" class="play-glyph play-glyph--pause">⏸</text>
-          <text wx:else class="play-glyph">▶</text>
+          <view wx:if="{{ playing }}" class="transport-icon transport-icon--pause">
+            <view class="pause-bar"></view>
+            <view class="pause-bar"></view>
+          </view>
+          <view wx:else class="transport-icon transport-icon--play">
+            <view class="play-triangle"></view>
+          </view>
         </view>
       </view>
 
