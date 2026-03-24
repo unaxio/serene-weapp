@@ -107,11 +107,7 @@ Page({
         isLoadingTasks: true,
         showAddCard: true,
         sheetAdd: false,
-        sheetAlarm: false,
         sheetRepeat: false,
-        alarmContext: 'form',
-        alarmTaskId: '',
-        alarmPickerValue: '09:00',
         isEditMode: false,
         editingTemplateId: '',
         editTypeTitle: '',
@@ -122,8 +118,6 @@ Page({
         selectedResourceId: '',
         filteredResources: [],
         isLoadingResources: false,
-        selectedAlarm: null,
-        alarmDisplayText: '未设置',
         isRepeating: false,
         habitDay: [false, false, false, false, false, false, false],
         repeatDisplayText: '不重复',
@@ -243,25 +237,6 @@ Page({
             });
         });
     },
-    async onOpenAlarmForTask(e) {
-        const id = e.currentTarget.dataset.id;
-        if (!id)
-            return;
-        await this.withPhoneGuard(async () => {
-            const plan = this.data.plansForDay.find((p) => p.taskId === id);
-            const initial = (plan === null || plan === void 0 ? void 0 : plan.alarm) || '09:00';
-            const parts = initial.split(':');
-            const alarmPickerValue = parts.length === 2
-                ? `${String(parts[0]).padStart(2, '0')}:${String(parts[1]).padStart(2, '0')}`
-                : '09:00';
-            this.setData({
-                sheetAlarm: true,
-                alarmContext: 'task',
-                alarmTaskId: id,
-                alarmPickerValue,
-            });
-        });
-    },
     async onActionTap(e) {
         const ds = e.currentTarget.dataset;
         const done = ds.done === true || ds.done === 'true';
@@ -305,8 +280,6 @@ Page({
             customDescription: '',
             customTaskError: '',
             selectedResourceId: '',
-            selectedAlarm: null,
-            alarmDisplayText: '未设置',
             isRepeating: false,
             habitDay: [false, false, false, false, false, false, false],
             repeatDisplayText: '不重复',
@@ -339,8 +312,6 @@ Page({
             editTypeTitle,
             selectedTaskType: taskType,
             customDescription: taskType === 'custom' ? schedule.desc || '' : '',
-            selectedAlarm: schedule.alarm || null,
-            alarmDisplayText: schedule.alarm || '未设置',
             isRepeating: isHabit,
             habitDay,
             repeatDisplayText: repeatLabel(isHabit, habitDay),
@@ -362,7 +333,7 @@ Page({
         }
     },
     onCloseAdd() {
-        this.setData({ sheetAdd: false, sheetAlarm: false, sheetRepeat: false });
+        this.setData({ sheetAdd: false, sheetRepeat: false });
         this.resetAddForm();
     },
     async onPickTaskType(e) {
@@ -401,19 +372,6 @@ Page({
     onCustomInput(e) {
         this.setData({ customDescription: e.detail.value, customTaskError: '' });
     },
-    onOpenAlarmForm() {
-        const v = this.data.selectedAlarm || '09:00';
-        const parts = v.split(':');
-        const alarmPickerValue = parts.length === 2
-            ? `${String(parts[0]).padStart(2, '0')}:${String(parts[1]).padStart(2, '0')}`
-            : '09:00';
-        this.setData({
-            sheetAlarm: true,
-            alarmContext: 'form',
-            alarmTaskId: '',
-            alarmPickerValue,
-        });
-    },
     onOpenRepeatForm() {
         this.setData({
             sheetRepeat: true,
@@ -423,55 +381,6 @@ Page({
     },
     onDismissRepeat() {
         this.setData({ sheetRepeat: false });
-    },
-    onAlarmPickerChange(e) {
-        this.setData({ alarmPickerValue: e.detail.value });
-    },
-    onCloseAlarmOnly() {
-        this.setData({ sheetAlarm: false });
-    },
-    async onAlarmConfirm() {
-        const time = this.data.alarmPickerValue;
-        if (this.data.alarmContext === 'task') {
-            const id = this.data.alarmTaskId;
-            if (!id) {
-                this.setData({ sheetAlarm: false });
-                return;
-            }
-            const ok = await schedule_1.scheduleStore.setTaskAlarmById(id, time);
-            wx.showToast({ title: ok ? '提醒已更新' : '设置失败', icon: ok ? 'success' : 'none' });
-            if (ok) {
-                this.setData({ sheetAlarm: false });
-                this.applyDayUi();
-            }
-            return;
-        }
-        this.setData({
-            selectedAlarm: time,
-            alarmDisplayText: time,
-            sheetAlarm: false,
-        });
-    },
-    async onAlarmRemove() {
-        if (this.data.alarmContext === 'task') {
-            const id = this.data.alarmTaskId;
-            if (!id) {
-                this.setData({ sheetAlarm: false });
-                return;
-            }
-            const ok = await schedule_1.scheduleStore.setTaskAlarmById(id, null);
-            wx.showToast({ title: ok ? '已关闭提醒' : '操作失败', icon: ok ? 'success' : 'none' });
-            if (ok) {
-                this.setData({ sheetAlarm: false });
-                this.applyDayUi();
-            }
-            return;
-        }
-        this.setData({
-            selectedAlarm: null,
-            alarmDisplayText: '未设置',
-            sheetAlarm: false,
-        });
     },
     onToggleNoRepeat() {
         this.setData({
@@ -546,7 +455,6 @@ Page({
             description,
             isHabit: this.data.isRepeating,
             habitDay: this.data.habitDay,
-            alarm: this.data.selectedAlarm || undefined,
             score: 10,
             checkinTime,
         };

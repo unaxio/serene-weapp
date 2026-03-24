@@ -143,8 +143,6 @@ class ScheduleStore {
                 body.resourceId = params.resourceId;
             if (params.chatType)
                 body.chatType = params.chatType;
-            if (params.alarm)
-                body.alarm = params.alarm;
             const res = await (0, task_list_1.createTaskTemplateApi)(body);
             if ((0, task_list_1.isApiSuccess)(res)) {
                 await this.loadWeekData();
@@ -172,8 +170,6 @@ class ScheduleStore {
                 body.resourceId = params.resourceId;
             if (params.chatType)
                 body.chatType = params.chatType;
-            if (params.alarm)
-                body.alarm = params.alarm;
             const res = await (0, task_list_1.updateTaskTemplateApi)(taskTemplateId, body);
             if ((0, task_list_1.isApiSuccess)(res)) {
                 await this.loadWeekData();
@@ -212,12 +208,6 @@ class ScheduleStore {
             (0, common_1.printError)('[scheduleStore] checkin', e);
             return false;
         }
-    }
-    async setTaskAlarmById(taskId, time) {
-        const ok = await (0, task_list_1.setTaskAlarmSafe)(taskId, time);
-        if (ok)
-            await this.loadWeekData();
-        return ok;
     }
 }
 exports.scheduleStore = new ScheduleStore();

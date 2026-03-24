@@ -49,12 +49,6 @@
               <view wx:if="{{ plan.desc }}" class="plan-desc">{{ plan.desc }}</view>
               <view class="plan-actions">
                 <view wx:if="{{ plan.canDelete }}" class="delete-inline" data-id="{{ plan.taskId }}" catchtap="onDeletePlan">删除</view>
-                <view wx:if="{{ plan.isActive }}" class="alarm-section">
-                  <view class="alarm-btn" data-id="{{ plan.taskId }}" catchtap="onOpenAlarmForTask">
-                    <text wx:if="{{ plan.alarm }}">{{ plan.alarm }}</text>
-                    <text wx:else>设置提醒</text>
-                  </view>
-                </view>
                 <view
                   wx:if="{{ !plan.isFutureTask && plan.isActive }}"
                   class="action-btn {{ plan.isDone || plan.isExpired ? 'action-btn--disabled' : '' }}"
@@ -167,11 +161,6 @@
       </scroll-view>
 
       <view class="setting-rows">
-        <view class="setting-row" bindtap="onOpenAlarmForm">
-          <text class="setting-label">提醒</text>
-          <text class="setting-value">{{ alarmDisplayText }}</text>
-          <text class="chev">›</text>
-        </view>
         <view class="setting-row" bindtap="onOpenRepeatForm">
           <text class="setting-label">重复</text>
           <text class="setting-value">{{ repeatDisplayText }}</text>
@@ -182,24 +171,6 @@
       <view class="sheet-footer">
         <button class="sheet-btn sheet-btn--ghost" bindtap="onCloseAdd">取消</button>
         <button class="sheet-btn sheet-btn--primary" loading="{{ submitting }}" bindtap="onSubmitAdd">确定</button>
-      </view>
-    </view>
-  </view>
-
-  <!-- 提醒：底部弹窗（嵌套在添加之上） -->
-  <view wx:if="{{ sheetAlarm }}" class="sheet-root sheet-root--nested" catchtouchmove="preventMove">
-    <view class="sheet-mask" bindtap="onCloseAlarmOnly" />
-    <view class="sheet-panel" catchtap="noop">
-      <view class="sheet-grab" />
-      <text class="sheet-title">选择时间</text>
-      <picker mode="time" value="{{ alarmPickerValue }}" bindchange="onAlarmPickerChange">
-        <view class="time-picker-display">{{ alarmPickerValue }}</view>
-      </picker>
-      <text class="time-hint">点击上方时间可修改</text>
-      <view class="sheet-footer sheet-footer--triple">
-        <button class="sheet-btn sheet-btn--ghost" bindtap="onAlarmRemove">关闭提醒</button>
-        <button class="sheet-btn sheet-btn--ghost" bindtap="onCloseAlarmOnly">取消</button>
-        <button class="sheet-btn sheet-btn--primary" bindtap="onAlarmConfirm">确定</button>
       </view>
     </view>
   </view>

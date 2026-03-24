@@ -8,7 +8,6 @@ import {
   updateTaskTemplateApi,
   deleteTaskSafe,
   checkinTaskApi,
-  setTaskAlarmSafe,
   isApiSuccess,
 } from '../api/task-list'
 import { getResourceList } from '../api/resource'
@@ -148,7 +147,6 @@ class ScheduleStore {
     description: string
     isHabit: boolean
     habitDay: boolean[]
-    alarm?: string
     score: number
     checkinTime: string
   }): Promise<boolean> {
@@ -164,7 +162,6 @@ class ScheduleStore {
       }
       if (params.resourceId) body.resourceId = params.resourceId
       if (params.chatType) body.chatType = params.chatType
-      if (params.alarm) body.alarm = params.alarm
       const res = await createTaskTemplateApi(body)
       if (isApiSuccess(res)) {
         await this.loadWeekData()
@@ -187,7 +184,6 @@ class ScheduleStore {
       description: string
       isHabit: boolean
       habitDay: boolean[]
-      alarm?: string
       score: number
       checkinTime: string
     }
@@ -204,7 +200,6 @@ class ScheduleStore {
       }
       if (params.resourceId) body.resourceId = params.resourceId
       if (params.chatType) body.chatType = params.chatType
-      if (params.alarm) body.alarm = params.alarm
       const res = await updateTaskTemplateApi(taskTemplateId, body)
       if (isApiSuccess(res)) {
         await this.loadWeekData()
@@ -244,11 +239,6 @@ class ScheduleStore {
     }
   }
 
-  async setTaskAlarmById(taskId: string, time: string | null): Promise<boolean> {
-    const ok = await setTaskAlarmSafe(taskId, time)
-    if (ok) await this.loadWeekData()
-    return ok
-  }
 }
 
 export const scheduleStore = new ScheduleStore()

@@ -165,6 +165,7 @@ Page({
     const ext = this as unknown as PageExt
     const ctx = wx.createInnerAudioContext()
     ext.innerAudio = ctx
+    ctx.loop = true
     ctx.src = url
 
     ctx.onCanplay(() => {
@@ -194,14 +195,6 @@ Page({
     ctx.onPlay(() => this.setData({ playing: true }))
     ctx.onPause(() => this.setData({ playing: false }))
     ctx.onStop(() => this.setData({ playing: false }))
-    ctx.onEnded(() => {
-      this.setData({ playing: false, progress: 0, currentTimeStr: '00:00' })
-      try {
-        ctx.seek(0)
-      } catch {
-        /* ignore */
-      }
-    })
 
     ctx.onError((err) => {
       console.error('[relax-detail] audio', err)

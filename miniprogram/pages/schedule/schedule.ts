@@ -117,11 +117,7 @@ Page({
     isLoadingTasks: true,
     showAddCard: true,
     sheetAdd: false,
-    sheetAlarm: false,
     sheetRepeat: false,
-    alarmContext: 'form' as 'form' | 'task',
-    alarmTaskId: '',
-    alarmPickerValue: '09:00',
     isEditMode: false,
     editingTemplateId: '',
     editTypeTitle: '',
@@ -132,8 +128,6 @@ Page({
     selectedResourceId: '',
     filteredResources: [] as (RelaxResource & { _cover: string })[],
     isLoadingResources: false,
-    selectedAlarm: null as string | null,
-    alarmDisplayText: '未设置',
     isRepeating: false,
     habitDay: [false, false, false, false, false, false, false],
     repeatDisplayText: '不重复',
@@ -263,26 +257,6 @@ Page({
     })
   },
 
-  async onOpenAlarmForTask(e: WechatMiniprogram.TouchEvent) {
-    const id = (e.currentTarget.dataset as { id?: string }).id
-    if (!id) return
-    await this.withPhoneGuard(async () => {
-    const plan = this.data.plansForDay.find((p) => p.taskId === id)
-    const initial = plan?.alarm || '09:00'
-    const parts = initial.split(':')
-    const alarmPickerValue =
-      parts.length === 2
-        ? `${String(parts[0]).padStart(2, '0')}:${String(parts[1]).padStart(2, '0')}`
-        : '09:00'
-    this.setData({
-      sheetAlarm: true,
-      alarmContext: 'task',
-      alarmTaskId: id,
-      alarmPickerValue,
-    })
-    })
-  },
-
   async onActionTap(e: WechatMiniprogram.TouchEvent) {
     const ds = e.currentTarget.dataset as {
       id?: string
@@ -335,8 +309,6 @@ Page({
       customDescription: '',
       customTaskError: '',
       selectedResourceId: '',
-      selectedAlarm: null,
-      alarmDisplayText: '未设置',
       isRepeating: false,
       habitDay: [false, false, false, false, false, false, false],
       repeatDisplayText: '不重复',
@@ -372,8 +344,6 @@ Page({
       editTypeTitle,
       selectedTaskType: taskType,
       customDescription: taskType === 'custom' ? schedule.desc || '' : '',
-      selectedAlarm: schedule.alarm || null,
-      alarmDisplayText: schedule.alarm || '未设置',
       isRepeating: isHabit,
       habitDay,
       repeatDisplayText: repeatLabel(isHabit, habitDay),
@@ -396,7 +366,7 @@ Page({
   },
 
   onCloseAdd() {
-    this.setData({ sheetAdd: false, sheetAlarm: false, sheetRepeat: false })
+    this.setData({ sheetAdd: false, sheetRepeat: false })
     this.resetAddForm()
   },
 
@@ -439,21 +409,6 @@ Page({
     this.setData({ customDescription: e.detail.value, customTaskError: '' })
   },
 
-  onOpenAlarmForm() {
-    const v = this.data.selectedAlarm || '09:00'
-    const parts = v.split(':')
-    const alarmPickerValue =
-      parts.length === 2
-        ? `${String(parts[0]).padStart(2, '0')}:${String(parts[1]).padStart(2, '0')}`
-        : '09:00'
-    this.setData({
-      sheetAlarm: true,
-      alarmContext: 'form',
-      alarmTaskId: '',
-      alarmPickerValue,
-    })
-  },
-
   onOpenRepeatForm() {
     this.setData({
       sheetRepeat: true,
@@ -464,59 +419,6 @@ Page({
 
   onDismissRepeat() {
     this.setData({ sheetRepeat: false })
-  },
-
-  onAlarmPickerChange(e: WechatMiniprogram.PickerChange) {
-    this.setData({ alarmPickerValue: e.detail.value as string })
-  },
-
-  onCloseAlarmOnly() {
-    this.setData({ sheetAlarm: false })
-  },
-
-  async onAlarmConfirm() {
-    const time = this.data.alarmPickerValue
-    if (this.data.alarmContext === 'task') {
-      const id = this.data.alarmTaskId
-      if (!id) {
-        this.setData({ sheetAlarm: false })
-        return
-      }
-      const ok = await scheduleStore.setTaskAlarmById(id, time)
-      wx.showToast({ title: ok ? '提醒已更新' : '设置失败', icon: ok ? 'success' : 'none' })
-      if (ok) {
-        this.setData({ sheetAlarm: false })
-        this.applyDayUi()
-      }
-      return
-    }
-    this.setData({
-      selectedAlarm: time,
-      alarmDisplayText: time,
-      sheetAlarm: false,
-    })
-  },
-
-  async onAlarmRemove() {
-    if (this.data.alarmContext === 'task') {
-      const id = this.data.alarmTaskId
-      if (!id) {
-        this.setData({ sheetAlarm: false })
-        return
-      }
-      const ok = await scheduleStore.setTaskAlarmById(id, null)
-      wx.showToast({ title: ok ? '已关闭提醒' : '操作失败', icon: ok ? 'success' : 'none' })
-      if (ok) {
-        this.setData({ sheetAlarm: false })
-        this.applyDayUi()
-      }
-      return
-    }
-    this.setData({
-      selectedAlarm: null,
-      alarmDisplayText: '未设置',
-      sheetAlarm: false,
-    })
   },
 
   onToggleNoRepeat() {
@@ -596,7 +498,6 @@ Page({
       description,
       isHabit: this.data.isRepeating,
       habitDay: this.data.habitDay,
-      alarm: this.data.selectedAlarm || undefined,
       score: 10,
       checkinTime,
     }
