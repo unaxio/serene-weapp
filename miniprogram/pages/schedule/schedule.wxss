@@ -251,7 +251,7 @@
 .add-plus {
   font-size: 40rpx;
   font-weight: 300;
-  color: #6962ff;
+  margin-top: -2rpx;
 }
 
 /* —— 底部弹窗：100% 宽 + 50% 黑遮罩 —— */
