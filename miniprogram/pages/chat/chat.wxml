@@ -127,7 +127,9 @@
         placeholder="请输入..."
         placeholder-class="footer-input-ph"
         confirm-type="send"
+        adjust-position="{{ false }}"
         bindinput="onInput"
+        bindkeyboardheightchange="onFooterInputKeyboardHeightChange"
         bindconfirm="onSend"
       />
       <view

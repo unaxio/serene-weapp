@@ -85,7 +85,7 @@ page {
   pointer-events: none;
 }
 
-/* bottom: 60rpx ≈ Vue 30px，底部贴在提示条上方；高度由 JS 按 middle 区域 60%～70% 动态算 */
+/* bottom: 60rpx ≈ Vue 30px，底部贴在提示条上方；高度由 JS 测量 .middle-section--text 后按原公式算（键盘另适配） */
 .chat-dialog-outer {
   position: absolute;
   left: 40rpx;

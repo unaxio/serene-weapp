@@ -139,6 +139,7 @@ Page({
     },
     initAudio(url, fallbackDuration) {
         this.destroyAudio();
+        wx.setInnerAudioOption({ obeyMuteSwitch: false });
         const ext = this;
         const ctx = wx.createInnerAudioContext();
         ext.innerAudio = ctx;

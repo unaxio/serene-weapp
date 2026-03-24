@@ -26,6 +26,34 @@ const DIALOG_EXTRA_SPACING_PX = 40
 /** 与 ChatDialog.vue .expanded-content 默认 280px 一致，避免消息少时框体缩成一条气泡高 */
 const DIALOG_MIN_PX = 280
 
+function getWindowHeightPx(): number {
+  try {
+    if (typeof wx.getWindowInfo === 'function') {
+      const h = wx.getWindowInfo().windowHeight
+      if (typeof h === 'number' && h > 0) return h
+    }
+  } catch {
+    /* ignore */
+  }
+  try {
+    const h = wx.getSystemInfoSync().windowHeight
+    if (typeof h === 'number' && h > 0) return h
+  } catch {
+    /* ignore */
+  }
+  return 667
+}
+
+/**
+ * 真机布局（安全区、rpx）组合复杂，不在 JS 里手搓 header/footer。
+ * 测量前用屏高比例粗估中间区，避免首帧过矮；随后以 .middle-section--text 实测高度一次校正。
+ */
+function dialogHeightBeforeMeasurePx(): number {
+  const wh = getWindowHeightPx()
+  const guessedMiddle = Math.max(220, Math.round(wh * 0.62))
+  return computeDialogHeightPx(guessedMiddle, wh)
+}
+
 function computeDialogHeightPx(middleSectionHeight: number, windowHeight: number): number {
   const wh = Number.isFinite(windowHeight) && windowHeight > 0 ? windowHeight : 667
   const fallback = Math.max(DIALOG_MIN_PX, Math.round(wh * 0.52))
@@ -47,8 +75,8 @@ type ChatPageThis = WechatMiniprogram.Page.Instance<
   durationTimer: ReturnType<typeof setInterval> | null
   timerStartMs: number
   hasReportedChatDuration: boolean
-  _layoutTimer?: ReturnType<typeof setTimeout> | null
-  _winResizeHandler?: () => void
+  /** 无键盘时消息框高度：以 DOM 实测为准，供后续键盘联动 */
+  _baseDialogHeightPx?: number
 }
 
 Page({
@@ -70,6 +98,8 @@ Page({
     scrollIntoView: '',
     canSend: false,
     dialogHeightPx: 280,
+    /** 软键盘高度（px），供后续与 dialogHeightPx 联动；暂只监听不落布局逻辑 */
+    keyboardHeightPx: 0,
     digitalPortraitUrl: '/assets/images/portrait.png',
     showPhoneBindSheet: false,
     phoneBindRestoreOfflineOnly: false,
@@ -90,15 +120,6 @@ Page({
     self.durationTimer = null
     self.timerStartMs = 0
     self.hasReportedChatDuration = false
-    self._layoutTimer = null
-    self._winResizeHandler = () => {
-      this.scheduleUpdateTextLayout()
-    }
-    wx.onWindowResize(self._winResizeHandler)
-  },
-
-  onReady() {
-    this.scheduleUpdateTextLayout()
   },
 
   onShow() {
@@ -115,49 +136,41 @@ Page({
       const uid = userInfoStore.userInfo?.id || ''
       this.setData({ userId: uid })
       if (this.data.chatMode === 'text') {
-        this.scheduleUpdateTextLayout()
-        setTimeout(() => this.scheduleUpdateTextLayout(), 200)
+        this.queueMeasureTextDialogHeight()
       }
     })
   },
 
   onUnload() {
     const self = this as unknown as ChatPageThis
-    if (self._layoutTimer) {
-      clearTimeout(self._layoutTimer)
-      self._layoutTimer = null
-    }
-    if (self._winResizeHandler) {
-      wx.offWindowResize(self._winResizeHandler)
-      self._winResizeHandler = undefined
-    }
     self.engine?.cleanup()
     this.clearDurationTimer()
   },
 
-  scheduleUpdateTextLayout() {
-    const self = this as unknown as ChatPageThis
-    if (self._layoutTimer) clearTimeout(self._layoutTimer)
-    self._layoutTimer = setTimeout(() => {
-      self._layoutTimer = null
-      this.updateTextLayout()
-    }, 48)
-  },
-
-  updateTextLayout() {
+  /** 按 flex 后真实中间区高度算消息框，每台机自动对齐，只在本页少量时机调用 */
+  measureTextDialogHeightOnce() {
     if (this.data.chatMode !== 'text') return
-    const win = typeof wx.getWindowInfo === 'function' ? wx.getWindowInfo() : wx.getSystemInfoSync()
-    const windowHeight = win.windowHeight ?? 667
+    const windowHeight = getWindowHeightPx()
     wx.createSelectorQuery()
+      .in(this)
       .select('.middle-section--text')
       .boundingClientRect((rect) => {
-        const mh = rect && typeof rect.height === 'number' && rect.height > 0 ? rect.height : 0
-        const h = computeDialogHeightPx(mh, windowHeight)
+        if (!rect || typeof rect.height !== 'number' || rect.height <= 0) return
+        const h = computeDialogHeightPx(rect.height, windowHeight)
+        const self = this as unknown as ChatPageThis
+        self._baseDialogHeightPx = h
         if (h !== this.data.dialogHeightPx) {
           this.setData({ dialogHeightPx: h })
         }
       })
       .exec()
+  },
+
+  queueMeasureTextDialogHeight() {
+    wx.nextTick(() => {
+      this.measureTextDialogHeightOnce()
+    })
+    setTimeout(() => this.measureTextDialogHeightOnce(), 48)
   },
 
   flushMessages() {
@@ -253,10 +266,18 @@ Page({
 
   async enterChatText() {
     rootTabStore.hideTabs()
-    this.setData({ chatMode: 'text', inputValue: '', canSend: false })
+    const self = this as unknown as ChatPageThis
+    const dialogH = dialogHeightBeforeMeasurePx()
+    this.setData({
+      chatMode: 'text',
+      inputValue: '',
+      canSend: false,
+      dialogHeightPx: dialogH,
+      keyboardHeightPx: 0,
+    })
+    this.queueMeasureTextDialogHeight()
     const uid = userInfoStore.userInfo?.id || ''
     this.setData({ userId: uid })
-    const self = this as unknown as ChatPageThis
     self.hasReportedChatDuration = false
     self.timerStartMs = Date.now()
     this.clearDurationTimer()
@@ -269,9 +290,6 @@ Page({
     }, 3000)
     self.engine?.resetConversation()
     await this.addWelcomeMessage()
-    this.scheduleUpdateTextLayout()
-    setTimeout(() => this.scheduleUpdateTextLayout(), 120)
-    setTimeout(() => this.scheduleUpdateTextLayout(), 360)
   },
 
   clearDurationTimer() {
@@ -307,6 +325,13 @@ Page({
       inputValue: v,
       canSend: v.trim().length > 0,
     })
+  },
+
+  onFooterInputKeyboardHeightChange(
+    e: WechatMiniprogram.TouchEvent & { detail?: { height?: number } }
+  ) {
+    const h = typeof e.detail?.height === 'number' ? e.detail.height : 0
+    this.setData({ keyboardHeightPx: h })
   },
 
   async onSend() {
