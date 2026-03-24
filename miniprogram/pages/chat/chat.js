@@ -20,6 +20,63 @@ const DIALOG_BOTTOM_SPACING_PX = 20;
 const DIALOG_EXTRA_SPACING_PX = 40;
 /** 与 ChatDialog.vue .expanded-content 默认 280px 一致，避免消息少时框体缩成一条气泡高 */
 const DIALOG_MIN_PX = 280;
+/** 与 chat.wxss 中 .ai-tip--overlay 高度、.chat-dialog-outer 的 bottom 一致（rpx） */
+const DIALOG_BOTTOM_GAP_RPX = 60;
+/** 消息框底距中间区底再多留一点像素，避免贴死 */
+const DIALOG_BOTTOM_EXTRA_PX = 6;
+/** 键盘/布局上移结束后，再等一帧防抖再滚到底，避免消息框变矮后仍停在旧滚动位置 */
+const SCROLL_AFTER_LAYOUT_DEBOUNCE_MS = 280;
+function getWindowWidthPx() {
+    try {
+        if (typeof wx.getWindowInfo === 'function') {
+            const w = wx.getWindowInfo().windowWidth;
+            if (typeof w === 'number' && w > 0)
+                return w;
+        }
+    }
+    catch (_a) {
+        /* ignore */
+    }
+    try {
+        const w = wx.getSystemInfoSync().windowWidth;
+        if (typeof w === 'number' && w > 0)
+            return w;
+    }
+    catch (_b) {
+        /* ignore */
+    }
+    return 375;
+}
+function rpxToPx(rpx) {
+    return (rpx * getWindowWidthPx()) / 750;
+}
+function getSafeBottomPx() {
+    var _a, _b, _c, _d;
+    try {
+        if (typeof wx.getWindowInfo === 'function') {
+            const w = wx.getWindowInfo();
+            const b = (_a = w.safeAreaInsets) === null || _a === void 0 ? void 0 : _a.bottom;
+            if (typeof b === 'number' && b >= 0)
+                return b;
+        }
+    }
+    catch (_e) {
+        /* ignore */
+    }
+    const s = wx.getSystemInfoSync();
+    const sb = (_b = s.safeAreaInsets) === null || _b === void 0 ? void 0 : _b.bottom;
+    if (typeof sb === 'number' && sb >= 0)
+        return sb;
+    const sh = (_c = s.screenHeight) !== null && _c !== void 0 ? _c : 0;
+    const sab = (_d = s.safeArea) === null || _d === void 0 ? void 0 : _d.bottom;
+    if (typeof sab === 'number' && sh > 0)
+        return Math.max(0, sh - sab);
+    return 0;
+}
+/** 与 wx 原 footer 的 24rpx + safe-bottom 一致，再加键盘高度 */
+function computeFooterPaddingBottomPx(keyboardHeightPx) {
+    return rpxToPx(24) + getSafeBottomPx() + Math.max(0, keyboardHeightPx);
+}
 function getWindowHeightPx() {
     try {
         if (typeof wx.getWindowInfo === 'function') {
@@ -80,8 +137,10 @@ Page({
         scrollIntoView: '',
         canSend: false,
         dialogHeightPx: 280,
-        /** 软键盘高度（px），供后续与 dialogHeightPx 联动；暂只监听不落布局逻辑 */
+        /** 软键盘高度（px），来自 bindkeyboardheightchange */
         keyboardHeightPx: 0,
+        /** 与 wxss 24rpx + 安全区 + 键盘 一致，单位 px */
+        footerPaddingBottomPx: 0,
         digitalPortraitUrl: '/assets/images/portrait.png',
         showPhoneBindSheet: false,
         phoneBindRestoreOfflineOnly: false,
@@ -118,41 +177,83 @@ Page({
             const uid = ((_a = userinfo_1.userInfoStore.userInfo) === null || _a === void 0 ? void 0 : _a.id) || '';
             this.setData({ userId: uid });
             if (this.data.chatMode === 'text') {
-                this.queueMeasureTextDialogHeight();
+                this.queueSyncDialogToMiddle();
             }
         });
     },
     onUnload() {
         var _a;
         const self = this;
+        if (self._scrollAfterLayoutTimer) {
+            clearTimeout(self._scrollAfterLayoutTimer);
+            self._scrollAfterLayoutTimer = null;
+        }
         (_a = self.engine) === null || _a === void 0 ? void 0 : _a.cleanup();
         this.clearDurationTimer();
     },
-    /** 按 flex 后真实中间区高度算消息框，每台机自动对齐，只在本页少量时机调用 */
-    measureTextDialogHeightOnce() {
+    /** 键盘引起上移、消息框变矮后，防抖滚到底部 */
+    scheduleScrollMessagesAfterLayout() {
+        const self = this;
+        if (self._scrollAfterLayoutTimer) {
+            clearTimeout(self._scrollAfterLayoutTimer);
+        }
+        self._scrollAfterLayoutTimer = setTimeout(() => {
+            self._scrollAfterLayoutTimer = null;
+            this.flushScrollMessagesToBottom();
+        }, SCROLL_AFTER_LAYOUT_DEBOUNCE_MS);
+    },
+    /** 先清空 scroll-into-view 再指向末条，确保高度变化后仍能触发滚动 */
+    flushScrollMessagesToBottom() {
+        if (this.data.chatMode !== 'text')
+            return;
+        const n = this.data.messages.length;
+        if (n <= 0)
+            return;
+        const id = `m${n - 1}`;
+        this.setData({ scrollIntoView: '' }, () => {
+            wx.nextTick(() => {
+                if (this.data.chatMode !== 'text')
+                    return;
+                this.setData({ scrollIntoView: id });
+            });
+        });
+    },
+    /**
+     * 根据当前 .middle-section--text 实测高度算消息框高度，并限制不超过中间区剩余空间（底栏 60rpx + AI 提示条），避免顶穿 header 以上区域。
+     * 无键盘时会写入 _baseDialogHeightPx，收起键盘后可恢复参考。
+     */
+    syncDialogHeightToMeasuredMiddle() {
         if (this.data.chatMode !== 'text')
             return;
         const windowHeight = getWindowHeightPx();
+        const kb = this.data.keyboardHeightPx;
         wx.createSelectorQuery()
             .in(this)
             .select('.middle-section--text')
             .boundingClientRect((rect) => {
             if (!rect || typeof rect.height !== 'number' || rect.height <= 0)
                 return;
-            const h = computeDialogHeightPx(rect.height, windowHeight);
+            const midH = rect.height;
+            const bottomReserve = rpxToPx(DIALOG_BOTTOM_GAP_RPX) + DIALOG_BOTTOM_EXTRA_PX;
+            const maxByMiddle = Math.max(0, midH - bottomReserve);
+            const raw = computeDialogHeightPx(midH, windowHeight);
+            let dialogH = Math.min(Math.max(DIALOG_MIN_PX, raw), maxByMiddle);
+            dialogH = Math.min(Math.max(80, dialogH), maxByMiddle);
             const self = this;
-            self._baseDialogHeightPx = h;
-            if (h !== this.data.dialogHeightPx) {
-                this.setData({ dialogHeightPx: h });
+            if (kb <= 0) {
+                self._baseDialogHeightPx = dialogH;
+            }
+            if (dialogH !== this.data.dialogHeightPx) {
+                this.setData({ dialogHeightPx: dialogH });
             }
         })
             .exec();
     },
-    queueMeasureTextDialogHeight() {
+    queueSyncDialogToMiddle() {
         wx.nextTick(() => {
-            this.measureTextDialogHeightOnce();
+            this.syncDialogHeightToMeasuredMiddle();
         });
-        setTimeout(() => this.measureTextDialogHeightOnce(), 48);
+        setTimeout(() => this.syncDialogHeightToMeasuredMiddle(), 48);
     },
     flushMessages() {
         const eng = this.engine;
@@ -241,14 +342,16 @@ Page({
         rootTab_1.rootTabStore.hideTabs();
         const self = this;
         const dialogH = dialogHeightBeforeMeasurePx();
+        const footerPad = computeFooterPaddingBottomPx(0);
         this.setData({
             chatMode: 'text',
             inputValue: '',
             canSend: false,
             dialogHeightPx: dialogH,
             keyboardHeightPx: 0,
+            footerPaddingBottomPx: footerPad,
         });
-        this.queueMeasureTextDialogHeight();
+        this.queueSyncDialogToMiddle();
         const uid = ((_a = userinfo_1.userInfoStore.userInfo) === null || _a === void 0 ? void 0 : _a.id) || '';
         this.setData({ userId: uid });
         self.hasReportedChatDuration = false;
@@ -304,7 +407,10 @@ Page({
     onFooterInputKeyboardHeightChange(e) {
         var _a;
         const h = typeof ((_a = e.detail) === null || _a === void 0 ? void 0 : _a.height) === 'number' ? e.detail.height : 0;
-        this.setData({ keyboardHeightPx: h });
+        const footerPad = computeFooterPaddingBottomPx(h);
+        this.setData({ keyboardHeightPx: h, footerPaddingBottomPx: footerPad });
+        this.queueSyncDialogToMiddle();
+        this.scheduleScrollMessagesAfterLayout();
     },
     async onSend() {
         await this.sendText(this.data.inputValue);
@@ -403,6 +509,8 @@ Page({
             canGenerateReport: false,
             inputValue: '',
             canSend: false,
+            keyboardHeightPx: 0,
+            footerPaddingBottomPx: 0,
         });
     },
     resetIdle() {
@@ -417,6 +525,8 @@ Page({
             canGenerateReport: false,
             inputValue: '',
             canSend: false,
+            keyboardHeightPx: 0,
+            footerPaddingBottomPx: 0,
         });
     },
 });

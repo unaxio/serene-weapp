@@ -119,7 +119,11 @@
     </view>
   </view>
 
-  <view class="footer" wx:if="{{ chatMode === 'text' }}">
+  <view
+    class="footer"
+    wx:if="{{ chatMode === 'text' }}"
+    style="padding-bottom: {{ footerPaddingBottomPx }}px;"
+  >
     <view class="footer-inner">
       <input
         class="footer-input"

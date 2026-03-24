@@ -537,13 +537,12 @@ page {
   flex-shrink: 0;
 }
 
-/* 对齐 vue3-src/components/chat/TextInput.vue */
+/* 对齐 vue3-src/components/chat/TextInput.vue；底 padding 由 JS 注入：24rpx→px + 安全区 + 键盘 */
 .footer {
   flex-shrink: 0;
   width: 100%;
   box-sizing: border-box;
-  padding: 24rpx 32rpx;
-  padding-bottom: calc(24rpx + env(safe-area-inset-bottom));
+  padding: 24rpx 32rpx 0;
   background: linear-gradient(180deg, #e9f3fd 0%, #f5f9ff 50%, #ffffff 100%);
   border-top: 1rpx solid rgba(255, 255, 255, 1);
   border-radius: 32rpx 32rpx 0 0;
