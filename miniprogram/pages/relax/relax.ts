@@ -57,7 +57,7 @@ Page({
   async loadData() {
     this.setData({ isLoading: true, errorMessage: '' })
     try {
-      const [tag1Response, resourceResponse] = await Promise.all([getTag1List(), getResourceList({ pageSize: 100 })])
+      const [tag1Response, resourceResponse] = await Promise.all([getTag1List(), getResourceList()])
       const tagRaw = tag1Response as { data?: Tag1[] }
       const resRaw = resourceResponse as { data?: { items?: Resource[] } }
       const tag1List = tagRaw.data || []

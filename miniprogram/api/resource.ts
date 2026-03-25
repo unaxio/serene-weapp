@@ -8,7 +8,8 @@ export function getResourceList(params?: { keyword?: string; page?: number; page
   const qs = Object.keys(q)
     .map((k) => `${encodeURIComponent(k)}=${encodeURIComponent(q[k])}`)
     .join('&')
-  return request.get(qs ? `/resource?${qs}` : '/resource')
+  const groupUrl = '/resource/group/default'
+  return request.get(qs ? `${groupUrl}?${qs}` : groupUrl)
 }
 
 export function getResourceDetail(resourceId: string, query?: { long?: boolean }) {
