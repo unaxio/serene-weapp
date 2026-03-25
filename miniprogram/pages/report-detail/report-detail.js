@@ -7,6 +7,13 @@ const report_storage_1 = require("../../utils/report-storage");
 const album_auth_1 = require("../../utils/album-auth");
 const report_canvas_export_1 = require("../../utils/report-canvas-export");
 const common_1 = require("../../utils/common");
+const userinfo_1 = require("../../stores/userinfo");
+const DEFAULT_AVATAR = '/assets/images/default_avatar.png';
+function resolveDisplayAvatarUrl() {
+    var _a;
+    const av = (((_a = userinfo_1.userInfoStore.userInfo) === null || _a === void 0 ? void 0 : _a.avatarUrl) || '').trim();
+    return av || DEFAULT_AVATAR;
+}
 function getStrLenVisual(text) {
     let len = 0;
     for (let i = 0; i < text.length; i++) {
@@ -152,6 +159,10 @@ Page({
         recTitle: '',
         cognitionLines: [],
         behaviorLines: [],
+        displayAvatarUrl: DEFAULT_AVATAR,
+    },
+    onShow() {
+        this.setData({ displayAvatarUrl: resolveDisplayAvatarUrl() });
     },
     onLoad(query) {
         const from = query.from === 'list' ? 'list' : 'chat';

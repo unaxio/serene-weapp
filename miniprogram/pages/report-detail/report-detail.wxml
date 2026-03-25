@@ -9,11 +9,10 @@
         <image class="decoration-img" src="/assets/images/ai_report.png" mode="aspectFit" />
         <view class="title-badge">
           <view class="title-badge-avatar-wrap">
-            <open-data
+            <image
               class="title-badge-avatar-open"
-              type="userAvatarUrl"
-              lang="zh_CN"
-              default-avatar="/assets/images/default_avatar.png"
+              src="{{ displayAvatarUrl }}"
+              mode="aspectFill"
             />
           </view>
           <text class="title-badge-text">{{ labels.title }}</text>

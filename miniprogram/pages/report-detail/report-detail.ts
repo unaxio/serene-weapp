@@ -1,4 +1,5 @@
 import type { OnceAssessReportResponse } from '../../types/report'
+import { userInfoStore } from '../../stores/userinfo'
 import { REPORT_UI } from '../../constants/report-ui'
 import { getKeywordListFromString } from '../../utils/report-keywords'
 import { buildSimpleWordCloud, type WordCloudItem } from '../../utils/word-cloud'
@@ -68,6 +69,13 @@ function buildSummaryBlocks(report: OnceAssessReportResponse, labels: typeof REP
     }
   })
   return out
+}
+
+const DEFAULT_AVATAR = '/assets/images/default_avatar.png'
+
+function resolveDisplayAvatarUrl(): string {
+  const av = (userInfoStore.userInfo?.avatarUrl || '').trim()
+  return av || DEFAULT_AVATAR
 }
 
 function mergeLabels(report: OnceAssessReportResponse): typeof REPORT_UI {
@@ -166,6 +174,11 @@ Page({
     recTitle: '',
     cognitionLines: [] as string[],
     behaviorLines: [] as string[],
+    displayAvatarUrl: DEFAULT_AVATAR,
+  },
+
+  onShow() {
+    this.setData({ displayAvatarUrl: resolveDisplayAvatarUrl() })
   },
 
   onLoad(query: Record<string, string | undefined>) {
