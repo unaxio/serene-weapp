@@ -1,6 +1,6 @@
 /**
  * 将报告页数据绘制到 type="2d" 的离屏 canvas，导出 PNG。
- * open-data 头像无法在 canvas 呈现，导出为灰色圆形占位。
+ * 头像使用页面 data.displayAvatarUrl（与 report-detail 一致），加载失败时回退灰色圆。
  */
 import type { WordCloudItem } from './word-cloud'
 
@@ -35,6 +35,8 @@ export type ReportCanvasPageData = {
   recTitle: string
   cognitionLines: string[]
   behaviorLines: string[]
+  /** 与报告页一致：userInfo.avatarUrl 或默认本地图 */
+  displayAvatarUrl: string
 }
 
 const C = {
@@ -193,6 +195,7 @@ type ReportExportImages = {
   aiReport: WechatMiniprogram.Image | null
   recIconCog: WechatMiniprogram.Image | null
   recIconBeh: WechatMiniprogram.Image | null
+  avatar: WechatMiniprogram.Image | null
 }
 
 const REPORT_ASSET = {
@@ -203,19 +206,27 @@ const REPORT_ASSET = {
   recBeh: '/assets/images/icon_task_custom.png',
 } as const
 
-function loadReportExportImages(node: WechatMiniprogram.Canvas): Promise<ReportExportImages> {
+const DEFAULT_EXPORT_AVATAR = '/assets/images/default_avatar.png'
+
+function loadReportExportImages(
+  node: WechatMiniprogram.Canvas,
+  avatarSrc: string
+): Promise<ReportExportImages> {
+  const src = (avatarSrc || '').trim() || DEFAULT_EXPORT_AVATAR
   return Promise.all([
     loadCanvasImage(node, REPORT_ASSET.bg),
     loadCanvasImage(node, REPORT_ASSET.logoH),
     loadCanvasImage(node, REPORT_ASSET.aiReport),
     loadCanvasImage(node, REPORT_ASSET.recCog),
     loadCanvasImage(node, REPORT_ASSET.recBeh),
-  ]).then(([bg, logoH, aiReport, recIconCog, recIconBeh]) => ({
+    loadCanvasImage(node, src),
+  ]).then(([bg, logoH, aiReport, recIconCog, recIconBeh, avatar]) => ({
     bg,
     logoH,
     aiReport,
     recIconCog,
     recIconBeh,
+    avatar,
   }))
 }
 
@@ -350,10 +361,20 @@ function drawReportContent(
   const avR = rs(28, W)
   const avCx = oxl + rs(12, W) + avR
   const avCy = overviewY0 + badgeH / 2
-  ctx.fillStyle = '#e8eaf0'
+  const avBox = avR * 2
+  const avLeft = avCx - avR
+  const avTop = avCy - avR
+  ctx.save()
   ctx.beginPath()
   ctx.arc(avCx, avCy, avR, 0, Math.PI * 2)
-  ctx.fill()
+  ctx.clip()
+  if (images.avatar && images.avatar.width > 0) {
+    drawImageCover(ctx, images.avatar, avLeft, avTop, avBox, avBox)
+  } else {
+    ctx.fillStyle = '#e8eaf0'
+    ctx.fillRect(avLeft, avTop, avBox, avBox)
+  }
+  ctx.restore()
   ctx.fillStyle = C.text
   ctx.textBaseline = 'middle'
   ctx.save()
@@ -657,7 +678,7 @@ export function exportReportToTempFilePath(page: PageLike, data: ReportCanvasPag
         }
         ctx.scale(dpr * u, dpr * u)
 
-        loadReportExportImages(node).then((imgs) => {
+        loadReportExportImages(node, data.displayAvatarUrl || DEFAULT_EXPORT_AVATAR).then((imgs) => {
           drawReportContent(ctx, data, layoutW, logicalH, imgs)
           wx.canvasToTempFilePath(
             {
