@@ -1,8 +1,10 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 const resource_1 = require("../../api/resource");
+const task_1 = require("../../api/task");
 const resource_2 = require("../../utils/resource");
 const auth_guard_1 = require("../../utils/auth-guard");
+const common_1 = require("../../utils/common");
 function formatTime(seconds) {
     if (!Number.isFinite(seconds) || seconds < 0)
         return '00:00';
@@ -74,9 +76,59 @@ Page({
     onUnload() {
         this.destroyAudio();
     },
+    stopRelaxPlayTimeTracking() {
+        const ext = this;
+        if (ext._playTimeTimer != null) {
+            clearInterval(ext._playTimeTimer);
+            ext._playTimeTimer = undefined;
+        }
+    },
+    startRelaxPlayTimeTracking() {
+        const ext = this;
+        if (ext._playTimeTimer != null)
+            return;
+        ext._playTimeTimer = setInterval(() => {
+            ext._actualPlayTime = (ext._actualPlayTime !== null && ext._actualPlayTime !== void 0 ? ext._actualPlayTime : 0) + 1;
+            this.maybeReportRelaxCheckinComplete();
+        }, 1000);
+    },
+    maybeReportRelaxCheckinComplete() {
+        const ext = this;
+        if (ext._checkinRelaxReported)
+            return;
+        const target = ext._targetCheckinSeconds !== null && ext._targetCheckinSeconds !== void 0 ? ext._targetCheckinSeconds : 0;
+        if (target <= 0)
+            return;
+        if ((ext._actualPlayTime !== null && ext._actualPlayTime !== void 0 ? ext._actualPlayTime : 0) < target)
+            return;
+        const resourceId = ext._resourceId;
+        if (!resourceId)
+            return;
+        ext._checkinRelaxReported = true;
+        void (0, task_1.reportCheckinEvent)({ type: 'relax', resourceId }).catch((err) => {
+            (0, common_1.printError)('[relax-detail] 上报 relax 打卡事件失败', err);
+        });
+    },
+    resetRelaxCheckinState(apiDurationSec) {
+        const ext = this;
+        this.stopRelaxPlayTimeTracking();
+        ext._relaxApiDuration = apiDurationSec;
+        ext._actualPlayTime = 0;
+        ext._checkinRelaxReported = false;
+        ext._targetCheckinSeconds = apiDurationSec > 0 ? Math.floor(apiDurationSec * 0.7) : 0;
+    },
+    updateRelaxCheckinTargetFromPlayer(ctxDurationSec) {
+        const ext = this;
+        if (ext._checkinRelaxReported)
+            return;
+        const apiD = ext._relaxApiDuration !== null && ext._relaxApiDuration !== void 0 ? ext._relaxApiDuration : 0;
+        const ref = apiD > 0 ? apiD : ctxDurationSec > 0 ? ctxDurationSec : 0;
+        ext._targetCheckinSeconds = ref > 0 ? Math.floor(ref * 0.7) : 0;
+    },
     destroyAudio() {
         var _a, _b;
         const ext = this;
+        this.stopRelaxPlayTimeTracking();
         try {
             (_a = ext.innerAudio) === null || _a === void 0 ? void 0 : _a.stop();
             (_b = ext.innerAudio) === null || _b === void 0 ? void 0 : _b.destroy();
@@ -150,6 +202,7 @@ Page({
             const dur = ctx.duration;
             if (dur && dur > 0) {
                 this.setData({ totalDuration: dur, totalTimeStr: formatTime(dur) });
+                this.updateRelaxCheckinTargetFromPlayer(dur);
             }
             else if (fallbackDuration > 0) {
                 this.setData({
@@ -171,9 +224,18 @@ Page({
                 progress: p,
             });
         });
-        ctx.onPlay(() => this.setData({ playing: true }));
-        ctx.onPause(() => this.setData({ playing: false }));
-        ctx.onStop(() => this.setData({ playing: false }));
+        ctx.onPlay(() => {
+            this.setData({ playing: true });
+            this.startRelaxPlayTimeTracking();
+        });
+        ctx.onPause(() => {
+            this.setData({ playing: false });
+            this.stopRelaxPlayTimeTracking();
+        });
+        ctx.onStop(() => {
+            this.setData({ playing: false });
+            this.stopRelaxPlayTimeTracking();
+        });
         ctx.onError((err) => {
             console.error('[relax-detail] audio', err);
         });

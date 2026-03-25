@@ -1,6 +1,8 @@
 import { getResourceDetail } from '../../api/resource'
+import { reportCheckinEvent } from '../../api/task'
 import { getImageUrl, getMediaUrl } from '../../utils/resource'
 import { ensureSessionOnShow } from '../../utils/auth-guard'
+import { printError } from '../../utils/common'
 
 function formatTime(seconds: number): string {
   if (!Number.isFinite(seconds) || seconds < 0) return '00:00'
@@ -44,6 +46,11 @@ type PageExt = {
   innerAudio?: WechatMiniprogram.InnerAudioContext
   _seekDragging?: boolean
   _resourceId?: string
+  _relaxApiDuration?: number
+  _targetCheckinSeconds?: number
+  _actualPlayTime?: number
+  _checkinRelaxReported?: boolean
+  _playTimeTimer?: ReturnType<typeof setInterval>
 }
 
 Page({
@@ -94,8 +101,59 @@ Page({
     this.destroyAudio()
   },
 
+  stopRelaxPlayTimeTracking() {
+    const ext = this as unknown as PageExt
+    if (ext._playTimeTimer != null) {
+      clearInterval(ext._playTimeTimer)
+      ext._playTimeTimer = undefined
+    }
+  },
+
+  startRelaxPlayTimeTracking() {
+    const ext = this as unknown as PageExt
+    if (ext._playTimeTimer != null) return
+    ext._playTimeTimer = setInterval(() => {
+      ext._actualPlayTime = (ext._actualPlayTime ?? 0) + 1
+      this.maybeReportRelaxCheckinComplete()
+    }, 1000)
+  },
+
+  /** 与 AudioPlayer.vue：actualPlayTime >= floor(mediaDuration * 0.7) 时触发一次 */
+  maybeReportRelaxCheckinComplete() {
+    const ext = this as unknown as PageExt
+    if (ext._checkinRelaxReported) return
+    const target = ext._targetCheckinSeconds ?? 0
+    if (target <= 0) return
+    if ((ext._actualPlayTime ?? 0) < target) return
+    const resourceId = ext._resourceId
+    if (!resourceId) return
+    ext._checkinRelaxReported = true
+    void reportCheckinEvent({ type: 'relax', resourceId }).catch((err: unknown) => {
+      printError('[relax-detail] 上报 relax 打卡事件失败', err)
+    })
+  },
+
+  resetRelaxCheckinState(apiDurationSec: number) {
+    const ext = this as unknown as PageExt
+    this.stopRelaxPlayTimeTracking()
+    ext._relaxApiDuration = apiDurationSec
+    ext._actualPlayTime = 0
+    ext._checkinRelaxReported = false
+    ext._targetCheckinSeconds =
+      apiDurationSec > 0 ? Math.floor(apiDurationSec * 0.7) : 0
+  },
+
+  updateRelaxCheckinTargetFromPlayer(ctxDurationSec: number) {
+    const ext = this as unknown as PageExt
+    if (ext._checkinRelaxReported) return
+    const apiD = ext._relaxApiDuration ?? 0
+    const ref = apiD > 0 ? apiD : ctxDurationSec > 0 ? ctxDurationSec : 0
+    ext._targetCheckinSeconds = ref > 0 ? Math.floor(ref * 0.7) : 0
+  },
+
   destroyAudio() {
     const ext = this as unknown as PageExt
+    this.stopRelaxPlayTimeTracking()
     try {
       ext.innerAudio?.stop()
       ext.innerAudio?.destroy()
@@ -135,6 +193,8 @@ Page({
       const totalFromApi =
         typeof d.mediaDuration === 'number' && d.mediaDuration > 0 ? d.mediaDuration : 0
 
+      this.resetRelaxCheckinState(totalFromApi)
+
       this.setData({
         loading: false,
         error: '',
@@ -173,6 +233,7 @@ Page({
       const dur = ctx.duration
       if (dur && dur > 0) {
         this.setData({ totalDuration: dur, totalTimeStr: formatTime(dur) })
+        this.updateRelaxCheckinTargetFromPlayer(dur)
       } else if (fallbackDuration > 0) {
         this.setData({
           totalDuration: fallbackDuration,
@@ -193,9 +254,18 @@ Page({
       })
     })
 
-    ctx.onPlay(() => this.setData({ playing: true }))
-    ctx.onPause(() => this.setData({ playing: false }))
-    ctx.onStop(() => this.setData({ playing: false }))
+    ctx.onPlay(() => {
+      this.setData({ playing: true })
+      this.startRelaxPlayTimeTracking()
+    })
+    ctx.onPause(() => {
+      this.setData({ playing: false })
+      this.stopRelaxPlayTimeTracking()
+    })
+    ctx.onStop(() => {
+      this.setData({ playing: false })
+      this.stopRelaxPlayTimeTracking()
+    })
 
     ctx.onError((err) => {
       console.error('[relax-detail] audio', err)
