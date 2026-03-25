@@ -29,6 +29,8 @@ const DIALOG_MIN_PX = 280
 const DIALOG_BOTTOM_GAP_RPX = 60
 /** 消息框底距中间区底再多留一点像素，避免贴死 */
 const DIALOG_BOTTOM_EXTRA_PX = 6
+/** 含 1 条欢迎语 + 3 轮用户/助手各 3 条，非 pending 消息 ≥7 后可结束对话并生成报告 */
+const MIN_VIEW_MESSAGES_FOR_REPORT = 7
 /** 键盘/布局上移结束后，再等一帧防抖再滚到底，避免消息框变矮后仍停在旧滚动位置 */
 const SCROLL_AFTER_LAYOUT_DEBOUNCE_MS = 280
 
@@ -130,7 +132,10 @@ type ChatPageThis = WechatMiniprogram.Page.Instance<
   engine: ChatEngine
   durationTimer: ReturnType<typeof setInterval> | null
   timerStartMs: number
-  hasReportedChatDuration: boolean
+  /** 本轮对话是否已上报过 checkin-event（满 5 分钟或满 3 条用户消息，只触发一次） */
+  hasReportedChatCheckin: boolean
+  /** 本轮对话用户已发送消息条数（不含欢迎语），重新进聊愈会清零 */
+  userMessageCountThisSession: number
   /** 无键盘时消息框高度：以 DOM 实测为准，供后续键盘联动 */
   _baseDialogHeightPx?: number
   _scrollAfterLayoutTimer?: ReturnType<typeof setTimeout> | null
@@ -178,7 +183,8 @@ Page({
     self.engine = new ChatEngine(() => this.flushMessages())
     self.durationTimer = null
     self.timerStartMs = 0
-    self.hasReportedChatDuration = false
+    self.hasReportedChatCheckin = false
+    self.userMessageCountThisSession = 0
   },
 
   onShow() {
@@ -284,7 +290,7 @@ Page({
 
   computeCanGenerateReport(messages: { isPending?: boolean }[]) {
     const valid = messages.filter((m) => !m.isPending)
-    return valid.length >= 2
+    return valid.length >= MIN_VIEW_MESSAGES_FOR_REPORT
   },
 
   onSheetTouchMove() {
@@ -380,14 +386,14 @@ Page({
     this.queueSyncDialogToMiddle()
     const uid = userInfoStore.userInfo?.id || ''
     this.setData({ userId: uid })
-    self.hasReportedChatDuration = false
+    self.hasReportedChatCheckin = false
+    self.userMessageCountThisSession = 0
     self.timerStartMs = Date.now()
     this.clearDurationTimer()
     self.durationTimer = setInterval(() => {
       const ms = Date.now() - self.timerStartMs
-      if (!self.hasReportedChatDuration && ms > 5 * 60 * 1000) {
-        self.hasReportedChatDuration = true
-        reportCheckinEvent({ type: 'chat' }).catch(() => {})
+      if (ms > 5 * 60 * 1000) {
+        this.tryReportChatCheckinOnce()
       }
     }, 3000)
     self.engine?.resetConversation()
@@ -400,6 +406,14 @@ Page({
       clearInterval(self.durationTimer)
       self.durationTimer = null
     }
+  },
+
+  /** 同一轮对话只上报一次：满 5 分钟或累计 3 次成功发出并得到回复的用户消息，先到先触发 */
+  tryReportChatCheckinOnce() {
+    const self = this as unknown as ChatPageThis
+    if (self.hasReportedChatCheckin) return
+    self.hasReportedChatCheckin = true
+    reportCheckinEvent({ type: 'chat' }).catch(() => {})
   },
 
   async addWelcomeMessage() {
@@ -460,9 +474,14 @@ Page({
     this.setData({ inputValue: '', canSend: false })
     eng.addUserMessage(t)
     this.flushMessages()
+    const self = this as unknown as ChatPageThis
     const agentPersonaId = personaStore.getAgentPersonaId(MODE) || undefined
     try {
       await eng.callChatReply(t, uid, agentPersonaId, MODE)
+      self.userMessageCountThisSession += 1
+      if (self.userMessageCountThisSession >= 3) {
+        this.tryReportChatCheckinOnce()
+      }
     } catch (e) {
       printError('[chat] send', e)
       wx.showToast({ title: '发送失败', icon: 'none' })
@@ -489,11 +508,11 @@ Page({
   async generateReport() {
     const eng = (this as unknown as ChatPageThis).engine
     if (!eng) return
-    const chatList = eng.convertMessagesToChatList()
-    if (chatList.length < 2) {
-      wx.showToast({ title: '对话过短，无法生成报告', icon: 'none' })
+    if (!this.computeCanGenerateReport(eng.getMessagesForView())) {
+      wx.showToast({ title: '请至少完成 3 轮对话后再生成报告', icon: 'none' })
       return
     }
+    const chatList = eng.convertMessagesToChatList()
     const uid = this.data.userId
     if (!uid) return
     this.setData({ isGeneratingReport: true })

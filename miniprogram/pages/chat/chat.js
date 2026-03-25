@@ -24,6 +24,8 @@ const DIALOG_MIN_PX = 280;
 const DIALOG_BOTTOM_GAP_RPX = 60;
 /** 消息框底距中间区底再多留一点像素，避免贴死 */
 const DIALOG_BOTTOM_EXTRA_PX = 6;
+/** 含 1 条欢迎语 + 3 轮用户/助手各 3 条，非 pending 消息 ≥7 后可结束对话并生成报告 */
+const MIN_VIEW_MESSAGES_FOR_REPORT = 7;
 /** 键盘/布局上移结束后，再等一帧防抖再滚到底，避免消息框变矮后仍停在旧滚动位置 */
 const SCROLL_AFTER_LAYOUT_DEBOUNCE_MS = 280;
 function getWindowWidthPx() {
@@ -158,7 +160,8 @@ Page({
         self.engine = new chat_engine_1.ChatEngine(() => this.flushMessages());
         self.durationTimer = null;
         self.timerStartMs = 0;
-        self.hasReportedChatDuration = false;
+        self.hasReportedChatCheckin = false;
+        self.userMessageCountThisSession = 0;
     },
     onShow() {
         try {
@@ -266,7 +269,7 @@ Page({
     },
     computeCanGenerateReport(messages) {
         const valid = messages.filter((m) => !m.isPending);
-        return valid.length >= 2;
+        return valid.length >= MIN_VIEW_MESSAGES_FOR_REPORT;
     },
     onSheetTouchMove() {
         /* 阻止蒙层滑动穿透底层页面 */
@@ -354,14 +357,14 @@ Page({
         this.queueSyncDialogToMiddle();
         const uid = ((_a = userinfo_1.userInfoStore.userInfo) === null || _a === void 0 ? void 0 : _a.id) || '';
         this.setData({ userId: uid });
-        self.hasReportedChatDuration = false;
+        self.hasReportedChatCheckin = false;
+        self.userMessageCountThisSession = 0;
         self.timerStartMs = Date.now();
         this.clearDurationTimer();
         self.durationTimer = setInterval(() => {
             const ms = Date.now() - self.timerStartMs;
-            if (!self.hasReportedChatDuration && ms > 5 * 60 * 1000) {
-                self.hasReportedChatDuration = true;
-                (0, task_1.reportCheckinEvent)({ type: 'chat' }).catch(() => { });
+            if (ms > 5 * 60 * 1000) {
+                this.tryReportChatCheckinOnce();
             }
         }, 3000);
         (_b = self.engine) === null || _b === void 0 ? void 0 : _b.resetConversation();
@@ -373,6 +376,13 @@ Page({
             clearInterval(self.durationTimer);
             self.durationTimer = null;
         }
+    },
+    tryReportChatCheckinOnce() {
+        const self = this;
+        if (self.hasReportedChatCheckin)
+            return;
+        self.hasReportedChatCheckin = true;
+        (0, task_1.reportCheckinEvent)({ type: 'chat' }).catch(() => { });
     },
     async addWelcomeMessage() {
         const eng = this.engine;
@@ -433,9 +443,14 @@ Page({
         this.setData({ inputValue: '', canSend: false });
         eng.addUserMessage(t);
         this.flushMessages();
+        const self = this;
         const agentPersonaId = persona_1.personaStore.getAgentPersonaId(MODE) || undefined;
         try {
             await eng.callChatReply(t, uid, agentPersonaId, MODE);
+            self.userMessageCountThisSession += 1;
+            if (self.userMessageCountThisSession >= 3) {
+                this.tryReportChatCheckinOnce();
+            }
         }
         catch (e) {
             (0, common_1.printError)('[chat] send', e);
@@ -464,11 +479,11 @@ Page({
         const eng = this.engine;
         if (!eng)
             return;
-        const chatList = eng.convertMessagesToChatList();
-        if (chatList.length < 2) {
-            wx.showToast({ title: '对话过短，无法生成报告', icon: 'none' });
+        if (!this.computeCanGenerateReport(eng.getMessagesForView())) {
+            wx.showToast({ title: '请至少完成 3 轮对话后再生成报告', icon: 'none' });
             return;
         }
+        const chatList = eng.convertMessagesToChatList();
         const uid = this.data.userId;
         if (!uid)
             return;
