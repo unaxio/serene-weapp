@@ -1,7 +1,8 @@
 import { MessageType, type ChatItem, type ChatReplyRequest, type Message, type SSEEvent } from '../types/chat'
 import { chatReplyStream } from '../api/chat'
-import { getPersonaChannelByMode } from '../utils/channel'
 import { debugPrint, printError } from '../utils/common'
+
+const CHAT_PRODUCT_CODE = 'MP_ENTERPRISE'
 
 export type ChatMessageView = {
   content: string
@@ -324,7 +325,7 @@ export class ChatEngine {
     return null
   }
 
-  callChatReply(textValue: string, userId: string, agentPersonaId?: string, mode?: string): Promise<boolean> {
+  callChatReply(textValue: string, userId: string, agentPersonaId?: string): Promise<boolean> {
     debugPrint('[ChatEngine] callChatReply', textValue.substring(0, 40))
     this.settlePendingMessage()
     if (this.sseAbortFn) {
@@ -337,7 +338,6 @@ export class ChatEngine {
     const currentPendingIndex = this.pendingAiMessageIndex
     const currentConversationId = this.conversationId
     const lang = this.determineLang(textValue)
-    const personaChannel = mode ? getPersonaChannelByMode(mode) : undefined
 
     const req: ChatReplyRequest = {
       userId,
@@ -345,7 +345,7 @@ export class ChatEngine {
       agentPersonaId,
       conversationId: this.conversationId,
       lang,
-      personaChannel,
+      productCode: CHAT_PRODUCT_CODE,
       chatList: this.convertUserMessagesToChatList(),
     }
 

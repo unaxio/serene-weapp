@@ -22,7 +22,7 @@ export interface ChatReplyRequest {
   agentPersonaId?: string
   conversationId?: string | null
   lang?: string
-  personaChannel?: string
+  productCode?: string
   chatList?: ChatItem[]
 }
 

@@ -300,7 +300,7 @@ Page({
   async loadAgentList() {
     this.setData({ agentListLoading: true, agentListError: '' })
     try {
-      const res = await getAgentPersonaList('Chat')
+      const res = await getAgentPersonaList()
       const raw = (res && (res as { data?: AgentPersona[] }).data) || []
       const list: AgentPersonaRow[] = raw.map((p) => ({
         ...p,
@@ -477,7 +477,7 @@ Page({
     const self = this as unknown as ChatPageThis
     const agentPersonaId = personaStore.getAgentPersonaId(MODE) || undefined
     try {
-      await eng.callChatReply(t, uid, agentPersonaId, MODE)
+      await eng.callChatReply(t, uid, agentPersonaId)
       self.userMessageCountThisSession += 1
       if (self.userMessageCountThisSession >= 3) {
         this.tryReportChatCheckinOnce()
