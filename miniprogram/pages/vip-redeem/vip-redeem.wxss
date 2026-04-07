@@ -1,0 +1,66 @@
+.vip-page {
+  min-height: 100vh;
+  padding: 24rpx;
+  box-sizing: border-box;
+  background: #f5f7fa;
+}
+
+.vip-card {
+  background: #fff;
+  border-radius: 16rpx;
+  padding: 32rpx;
+  margin-bottom: 24rpx;
+  box-sizing: border-box;
+}
+
+.vip-card--form {
+  display: flex;
+  flex-direction: column;
+  gap: 20rpx;
+}
+
+.vip-card-label {
+  display: block;
+  font-size: 26rpx;
+  color: #86909c;
+  margin-bottom: 12rpx;
+}
+
+.vip-card-status {
+  display: block;
+  font-size: 32rpx;
+  color: #1d2129;
+  font-weight: 500;
+  line-height: 1.45;
+}
+
+.vip-field-label {
+  font-size: 28rpx;
+  color: #1d2129;
+}
+
+.vip-input {
+  width: 100%;
+  height: 88rpx;
+  line-height: 88rpx;
+  padding: 0 24rpx;
+  font-size: 30rpx;
+  border: 1rpx solid #e5e6eb;
+  border-radius: 12rpx;
+  box-sizing: border-box;
+  background: #fafafa;
+}
+
+.vip-submit {
+  margin-top: 8rpx;
+  font-size: 32rpx;
+  font-weight: 500;
+  color: #fff;
+  background: linear-gradient(135deg, #6b73ff 0%, #355aff 100%);
+  border-radius: 12rpx;
+  border: none;
+}
+
+.vip-submit::after {
+  border: none;
+}

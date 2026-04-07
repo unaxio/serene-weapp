@@ -1,8 +1,10 @@
 import { getResourceDetail } from '../../api/resource'
 import { reportCheckinEvent } from '../../api/task'
+import { userInfoStore } from '../../stores/userinfo'
 import { getImageUrl, getMediaUrl } from '../../utils/resource'
 import { ensureSessionOnShow } from '../../utils/auth-guard'
 import { printError } from '../../utils/common'
+import { openVipGuardPromise } from '../../utils/vip-guard'
 
 function formatTime(seconds: number): string {
   if (!Number.isFinite(seconds) || seconds < 0) return '00:00'
@@ -77,8 +79,17 @@ Page({
     const ext = this as unknown as PageExt
     ext._resourceId = id
     ext._seekDragging = false
-    ensureSessionOnShow().then((ok) => {
-      if (ok) void this.load(id)
+    ensureSessionOnShow().then(async (ok) => {
+      if (!ok) return
+      if (!userInfoStore.isVipMember) {
+        await openVipGuardPromise({
+          content: '疗愈内容需开通会员后方可收听，请先兑换会员码。',
+        })
+        this.setData({ loading: false })
+        wx.navigateBack({ fail: () => {} })
+        return
+      }
+      void this.load(id)
     })
   },
 

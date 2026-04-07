@@ -2,6 +2,7 @@ import { checkAuthStatus as checkAuthStatusAPI, wxAuthCodeLogin } from '../api/a
 import type { AuthUserData } from '../types/auth'
 import { authLog, printError } from '../utils/common'
 import { clearAuthStorage, getToken, getUserId, isSereneOffline, setToken, setUserId } from '../utils/storage'
+import { isVipMemberByExpiresAt } from '../utils/vip'
 
 export interface UserInfo {
   id: string
@@ -18,6 +19,8 @@ export interface UserInfo {
   phone?: string
   /** 用户头像 URL（服务端存储，非微信 open-data） */
   avatarUrl?: string
+  /** /auth/status vipExpiresAt，ISO8601 */
+  vipExpiresAt?: string
 }
 
 type Listener = () => void
@@ -100,6 +103,11 @@ class UserInfoStore {
     if (isSereneOffline()) return false
     const p = this.userInfo?.phone
     return typeof p === 'string' && p.trim().length > 0
+  }
+
+  /** 当前登录用户是否为有效会员（由 vipExpiresAt 判断） */
+  get isVipMember(): boolean {
+    return isVipMemberByExpiresAt(this.userInfo?.vipExpiresAt)
   }
 
   setUserInfo(userInfo: UserInfo | null) {
@@ -204,6 +212,7 @@ class UserInfoStore {
           if (userData) {
             authLog('解析用户成功，userId=', userData.id)
             const avatarRaw = userData.avatarUrl ?? userData.avatar_url
+            const vipRaw = userData.vipExpiresAt
             const userInfo: UserInfo = {
               restored: false,
               id: userData.id,
@@ -217,6 +226,7 @@ class UserInfoStore {
               questionnaireResult: userData.questionnaireResult,
               phone: typeof userData.phone === 'string' ? userData.phone : undefined,
               avatarUrl: typeof avatarRaw === 'string' && avatarRaw.trim() ? avatarRaw.trim() : undefined,
+              vipExpiresAt: typeof vipRaw === 'string' && vipRaw.trim() ? vipRaw.trim() : undefined,
             }
             this.setUserInfo(userInfo)
             return true

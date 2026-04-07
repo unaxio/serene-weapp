@@ -10,6 +10,7 @@ import { onceAssessReport } from '../../api/chat'
 import { reportCheckinEvent } from '../../api/task'
 import { debugPrint, printError } from '../../utils/common'
 import { isRestoreOfflineLoginOnly, openPhoneGuardPromise } from '../../utils/phone-guard'
+import { openVipGuardPromise } from '../../utils/vip-guard'
 import type { AgentPersona } from '../../types/persona'
 
 type AgentPersonaRow = AgentPersona & { _iconUrl?: string }
@@ -364,6 +365,10 @@ Page({
       () => this.setData({ showPhoneBindSheet: false, phoneBindRestoreOfflineOnly: false })
     )
     if (!ok) return
+    const vipOk = await openVipGuardPromise({
+      content: '使用聊愈需开通会员，请先兑换会员码。',
+    })
+    if (!vipOk) return
     applyDefaultDigitalPersonaForChat()
     this.syncDigitalPortraitUrl()
     this.setData({ showAgentModal: true, agentSelected: '' })

@@ -1,6 +1,10 @@
 <view class="settings-page">
   <scroll-view scroll-y class="settings-scroll" enhanced show-scrollbar="{{ false }}">
     <view class="settings-group">
+      <view class="cell" bindtap="goVipRedeem" hover-class="cell--hover" hover-stay-time="80">
+        <text class="cell-label">会员信息</text>
+        <text class="cell-arrow">›</text>
+      </view>
       <view class="cell cell--last" bindtap="goReports" hover-class="cell--hover" hover-stay-time="80">
         <text class="cell-label">查看历史报告</text>
         <text class="cell-arrow">›</text>

@@ -14,6 +14,8 @@ export interface AuthUserData {
   phone?: string
   avatarUrl?: string
   avatar_url?: string
+  /** 会员到期时间 ISO8601；缺失或已过期表示非会员 */
+  vipExpiresAt?: string
 }
 
 /** 兼容包装：{ statusCode, data } */

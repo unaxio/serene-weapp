@@ -13,6 +13,7 @@ import { ScheduleType, TaskType } from '../../types/schedule'
 import { getImageUrl } from '../../utils/resource'
 import { printError } from '../../utils/common'
 import { isRestoreOfflineLoginOnly, openPhoneGuardPromise } from '../../utils/phone-guard'
+import { openVipGuardPromise } from '../../utils/vip-guard'
 
 const WD_LABELS = ['一', '二', '三', '四', '五', '六', '日']
 
@@ -275,10 +276,18 @@ Page({
 
     await this.withPhoneGuard(async () => {
     if (ds.type === ScheduleType.relax && ds.resourceId) {
+      const vipOk = await openVipGuardPromise({
+        content: '疗愈内容需开通会员后方可收听，请先兑换会员码。',
+      })
+      if (!vipOk) return
       wx.navigateTo({ url: `/pages/relax-detail/relax-detail?id=${encodeURIComponent(ds.resourceId)}` })
       return
     }
     if (ds.type === ScheduleType.chat) {
+      const vipOk = await openVipGuardPromise({
+        content: '使用聊愈需开通会员，请先兑换会员码。',
+      })
+      if (!vipOk) return
       wx.switchTab({ url: '/pages/chat/chat' })
       return
     }

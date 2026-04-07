@@ -5,6 +5,7 @@ import { getResourceList } from '../../api/resource'
 import { getImageUrl } from '../../utils/resource'
 import { printError } from '../../utils/common'
 import { isRestoreOfflineLoginOnly, openPhoneGuardPromise } from '../../utils/phone-guard'
+import { openVipGuardPromise } from '../../utils/vip-guard'
 
 type Tag2 = { id: string; name: string }
 type Tag1 = { name: string; tag2List: Tag2[] }
@@ -130,6 +131,10 @@ Page({
       () => this.setData({ showPhoneBindSheet: false, phoneBindRestoreOfflineOnly: false })
     )
     if (!ok) return
+    const vipOk = await openVipGuardPromise({
+      content: '疗愈内容需开通会员后方可收听，请先兑换会员码。',
+    })
+    if (!vipOk) return
     wx.navigateTo({ url: `/pages/relax-detail/relax-detail?id=${encodeURIComponent(id)}` })
   },
 })

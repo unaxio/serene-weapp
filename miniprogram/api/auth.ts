@@ -20,3 +20,8 @@ export function submitQuestionnaire(
 export function wxBindPhone(code: string): Promise<unknown> {
   return request.post('/auth/wx_bind_phone', { code })
 }
+
+/** GET /auth/vip/redeem?code= — 兑换会员码，成功后需再拉 /auth/status */
+export function redeemVipCode(code: string): Promise<unknown> {
+  return request.get<unknown>('/auth/vip/redeem', { params: { code } })
+}
