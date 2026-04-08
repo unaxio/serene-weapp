@@ -9,7 +9,7 @@ const storage_1 = require("../../utils/storage");
 const phone_guard_1 = require("../../utils/phone-guard");
 const mood_1 = require("../../api/mood");
 const mood_2 = require("../../utils/mood");
-const DEFAULT_AVATAR = '/assets/images/default_avatar.png';
+const default_share_app_message_1 = require("../../utils/default-share-app-message");
 function badgeForPoints(points) {
     if (points < 1000)
         return 'Lv.1 初探者';
@@ -45,6 +45,32 @@ function buildMoodMap(items) {
             map[it.dateKey] = it;
     }
     return map;
+}
+const DEFAULT_AVATAR = '/assets/images/default_avatar.png';
+/** 无服务端昵称时，用真实 value 展示提示（避免 placeholder 导致宽度只按空串算） */
+const PROFILE_NICK_DEFAULT = '点击输入昵称';
+/** 昵称展示区宽度（rpx）：与 .nick-input font-size 36rpx 对齐，最多按 6 个汉字宽封顶 */
+const NICK_INPUT_FONT_RPX = 36;
+const NICK_INPUT_MAX_UNITS = 6;
+function resolveProfileNickDisplay(storeNickName) {
+    const t = storeNickName.trim();
+    return t || PROFILE_NICK_DEFAULT;
+}
+function nickVisualUnits(text) {
+    let units = 0;
+    for (let i = 0; i < text.length; i++) {
+        const ch = text[i];
+        units += /[\u4e00-\u9fa5\uff00-\uffef\u3000-\u303f]/.test(ch) ? 1 : 0.5;
+    }
+    return units;
+}
+function nickInputWrapWidthRpx(nickName) {
+    const trimmed = nickName.trim();
+    if (!trimmed)
+        return 3 * NICK_INPUT_FONT_RPX;
+    const u = nickVisualUnits(trimmed);
+    const slots = Math.min(NICK_INPUT_MAX_UNITS, Math.max(1, Math.ceil(u)));
+    return slots * NICK_INPUT_FONT_RPX;
 }
 function buildCalendarDays(viewYear, viewMonth1, moodMap, todayKey) {
     const first = new Date(viewYear, viewMonth1 - 1, 1);
@@ -86,7 +112,8 @@ Page({
         displayAvatarUrl: DEFAULT_AVATAR,
         profileAvatarBusy: false,
         profileNickBusy: false,
-        nickName: '',
+        nickName: PROFILE_NICK_DEFAULT,
+        nickInputWrapWidthRpx: nickInputWrapWidthRpx(PROFILE_NICK_DEFAULT),
         points: 0,
         badgeText: 'Lv.1 初探者',
         moodScore: null,
@@ -110,6 +137,9 @@ Page({
         moodDraftDiary: '',
         moodSubmitting: false,
     },
+    onShareAppMessage() {
+        return (0, default_share_app_message_1.defaultShareAppMessage)();
+    },
     onShow() {
         rootTab_1.rootTabStore.showTabs();
         const t = todayDateKey();
@@ -129,10 +159,13 @@ Page({
         const hasPhone = typeof phone === 'string' && phone.trim().length > 0;
         const hasBoundPhone = hasPhone && !(0, storage_1.isSereneOffline)();
         const av = ((u === null || u === void 0 ? void 0 : u.avatarUrl) || '').trim();
+        const storeNick = ((u === null || u === void 0 ? void 0 : u.nickName) || '').trim();
+        const displayNick = resolveProfileNickDisplay(storeNick);
         this.setData({
             hasBoundPhone,
             displayAvatarUrl: av || DEFAULT_AVATAR,
-            nickName: (u === null || u === void 0 ? void 0 : u.nickName) || (u === null || u === void 0 ? void 0 : u.username) || '',
+            nickName: displayNick,
+            nickInputWrapWidthRpx: nickInputWrapWidthRpx(displayNick),
             points: (_a = u === null || u === void 0 ? void 0 : u.points) !== null && _a !== void 0 ? _a : 0,
             badgeText: badgeForPoints((_b = u === null || u === void 0 ? void 0 : u.points) !== null && _b !== void 0 ? _b : 0),
         });
@@ -159,8 +192,20 @@ Page({
             this.setData({ profileAvatarBusy: false });
         }
     },
+    onProfileNickFocus() {
+        if (this.data.nickName === PROFILE_NICK_DEFAULT) {
+            this.setData({
+                nickName: '',
+                nickInputWrapWidthRpx: nickInputWrapWidthRpx(''),
+            });
+        }
+    },
     onProfileNickInput(e) {
-        this.setData({ nickName: e.detail.value || '' });
+        const v = e.detail.value || '';
+        this.setData({
+            nickName: v,
+            nickInputWrapWidthRpx: nickInputWrapWidthRpx(v),
+        });
     },
     async onProfileNickBlur(e) {
         var _a;
@@ -168,8 +213,21 @@ Page({
             return;
         const v = (e.detail.value || '').trim();
         const storeNick = (((_a = userinfo_1.userInfoStore.userInfo) === null || _a === void 0 ? void 0 : _a.nickName) || '').trim();
-        if (!v || v === storeNick)
+        const display = resolveProfileNickDisplay(storeNick);
+        if (!v || v === PROFILE_NICK_DEFAULT) {
+            this.setData({
+                nickName: display,
+                nickInputWrapWidthRpx: nickInputWrapWidthRpx(display),
+            });
             return;
+        }
+        if (v === storeNick) {
+            this.setData({
+                nickName: display,
+                nickInputWrapWidthRpx: nickInputWrapWidthRpx(display),
+            });
+            return;
+        }
         this.setData({ profileNickBusy: true });
         try {
             await (0, user_profile_1.syncNickName)(v);
@@ -179,8 +237,10 @@ Page({
         catch (err) {
             (0, common_1.printError)('[profile] nick', err);
             wx.showToast({ title: '昵称更新失败', icon: 'none' });
-            const u = userinfo_1.userInfoStore.userInfo;
-            this.setData({ nickName: ((u === null || u === void 0 ? void 0 : u.nickName) || (u === null || u === void 0 ? void 0 : u.username) || '').trim() });
+            this.setData({
+                nickName: display,
+                nickInputWrapWidthRpx: nickInputWrapWidthRpx(display),
+            });
         }
         finally {
             this.setData({ profileNickBusy: false });

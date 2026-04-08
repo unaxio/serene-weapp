@@ -1,27 +1,34 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.syncNickName = exports.syncAvatarFromWxTempFile = exports.isUserProfileComplete = exports.parseAvatarUrlFromUploadResponse = void 0;
+exports.syncNickName = exports.syncAvatarFromWxTempFile = exports.isUserProfileComplete = exports.parseAvatarUrlFromUploadResponse = exports.avatarUrlFromCdnRelative = void 0;
+const env_1 = require("../config/env");
 const user_1 = require("../api/user");
 const userinfo_1 = require("../stores/userinfo");
 function pickStr(v) {
     return typeof v === 'string' ? v : '';
 }
-/** 从 /upload/avatar 响应解析可访问的头像 URL */
+/** 头像访问地址：与运行环境一致的 CDN 前缀 + 上传接口返回的相对路径 */
+function avatarUrlFromCdnRelative(relativePath) {
+    const base = env_1.CDN_STATIC_PREFIX.replace(/\/$/, '');
+    const path = relativePath.trim().replace(/^\/+/, '');
+    if (!path)
+        return base;
+    return `${base}/${path}`;
+}
+exports.avatarUrlFromCdnRelative = avatarUrlFromCdnRelative;
+/** 从 /upload/avatar 响应读取 `relativePath`（或包在 `data` 内），再拼 CDN_STATIC_PREFIX */
 function parseAvatarUrlFromUploadResponse(res) {
     var _a;
     const sc = (_a = res.statusCode) !== null && _a !== void 0 ? _a : res.code;
     if (sc !== undefined && sc !== 200 && sc !== 201)
         return null;
     const wrap = res.data;
-    const d = wrap && typeof wrap === 'object'
-        ? wrap
-        : res;
-    const base = pickStr(d.baseurl || d.baseUrl || res.baseurl || res.baseUrl).replace(/\/$/, '');
-    const path = pickStr(d.filepath || d.filePath || res.filepath || res.filePath).replace(/^\//, '');
-    if (base && path)
-        return `${base}/${path}`;
-    const direct = pickStr(d.url || d.avatarUrl || res.url);
-    return direct || null;
+    const fromData = wrap && typeof wrap === 'object' ? pickStr(wrap.relativePath).trim() : '';
+    const fromRoot = pickStr(res.relativePath).trim();
+    const rel = fromData || fromRoot;
+    if (rel)
+        return avatarUrlFromCdnRelative(rel);
+    return null;
 }
 exports.parseAvatarUrlFromUploadResponse = parseAvatarUrlFromUploadResponse;
 /** 已同时存在非空头像 URL 与昵称（与后端资料一致） */

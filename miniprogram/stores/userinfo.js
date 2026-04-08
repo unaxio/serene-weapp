@@ -4,6 +4,7 @@ exports.userInfoStore = void 0;
 const auth_1 = require("../api/auth");
 const common_1 = require("../utils/common");
 const storage_1 = require("../utils/storage");
+const vip_1 = require("../utils/vip");
 function pickAccessToken(body) {
     if (!body || typeof body !== 'object')
         return null;
@@ -88,6 +89,11 @@ class UserInfoStore {
             return false;
         const p = (_a = this.userInfo) === null || _a === void 0 ? void 0 : _a.phone;
         return typeof p === 'string' && p.trim().length > 0;
+    }
+    /** 当前登录用户是否为有效会员（由 vipExpiresAt 判断） */
+    get isVipMember() {
+        var _a;
+        return (0, vip_1.isVipMemberByExpiresAt)((_a = this.userInfo) === null || _a === void 0 ? void 0 : _a.vipExpiresAt);
     }
     setUserInfo(userInfo) {
         this.updateAt = new Date();
@@ -192,6 +198,7 @@ class UserInfoStore {
                     if (userData) {
                         (0, common_1.authLog)('解析用户成功，userId=', userData.id);
                         const avatarRaw = (_a = userData.avatarUrl) !== null && _a !== void 0 ? _a : userData.avatar_url;
+                        const vipRaw = userData.vipExpiresAt;
                         const userInfo = {
                             restored: false,
                             id: userData.id,
@@ -205,6 +212,7 @@ class UserInfoStore {
                             questionnaireResult: userData.questionnaireResult,
                             phone: typeof userData.phone === 'string' ? userData.phone : undefined,
                             avatarUrl: typeof avatarRaw === 'string' && avatarRaw.trim() ? avatarRaw.trim() : undefined,
+                            vipExpiresAt: typeof vipRaw === 'string' && vipRaw.trim() ? vipRaw.trim() : undefined,
                         };
                         this.setUserInfo(userInfo);
                         return true;

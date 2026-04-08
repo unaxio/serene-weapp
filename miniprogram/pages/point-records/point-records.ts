@@ -2,6 +2,7 @@ import { getPointRecords } from '../../api/points'
 import type { PointRecordItem } from '../../api/points'
 import { ensureSessionOnShow } from '../../utils/auth-guard'
 import { pointReasonLabel } from '../../constants/point-reason'
+import { defaultShareAppMessage } from '../../utils/default-share-app-message'
 
 type Row = PointRecordItem & { reasonLabel: string; createdAtText: string }
 
@@ -34,6 +35,10 @@ Page({
     total: 0,
     loading: true,
     loadingMore: false,
+  },
+
+  onShareAppMessage() {
+    return defaultShareAppMessage()
   },
 
   onLoad() {

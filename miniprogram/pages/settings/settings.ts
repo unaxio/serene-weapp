@@ -1,7 +1,12 @@
 import { ensureSessionOnShow } from '../../utils/auth-guard'
 import { setSereneOffline } from '../../utils/storage'
+import { defaultShareAppMessage } from '../../utils/default-share-app-message'
 
 Page({
+  onShareAppMessage() {
+    return defaultShareAppMessage()
+  },
+
   onShow() {
     void ensureSessionOnShow()
   },

@@ -14,6 +14,7 @@ import { getImageUrl } from '../../utils/resource'
 import { printError } from '../../utils/common'
 import { isRestoreOfflineLoginOnly, openPhoneGuardPromise } from '../../utils/phone-guard'
 import { openVipGuardPromise } from '../../utils/vip-guard'
+import { defaultShareAppMessage } from '../../utils/default-share-app-message'
 
 const WD_LABELS = ['一', '二', '三', '四', '五', '六', '日']
 
@@ -138,6 +139,10 @@ Page({
     submitting: false,
     showPhoneBindSheet: false,
     phoneBindRestoreOfflineOnly: false,
+  },
+
+  onShareAppMessage() {
+    return defaultShareAppMessage()
   },
 
   onLoad() {

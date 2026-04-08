@@ -3,6 +3,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 const points_1 = require("../../api/points");
 const auth_guard_1 = require("../../utils/auth-guard");
 const point_reason_1 = require("../../constants/point-reason");
+const default_share_app_message_1 = require("../../utils/default-share-app-message");
 const PAGE_SIZE = 10;
 function formatDate(iso) {
     if (!iso)
@@ -31,6 +32,9 @@ Page({
         total: 0,
         loading: true,
         loadingMore: false,
+    },
+    onShareAppMessage() {
+        return (0, default_share_app_message_1.defaultShareAppMessage)();
     },
     onLoad() {
         (0, auth_guard_1.ensureSessionOnShow)().then((ok) => {

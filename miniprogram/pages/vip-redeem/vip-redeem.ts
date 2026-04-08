@@ -3,6 +3,7 @@ import { userInfoStore } from '../../stores/userinfo'
 import { ensureSessionOnShow } from '../../utils/auth-guard'
 import { printError } from '../../utils/common'
 import { formatVipStatusForDisplay } from '../../utils/vip'
+import { defaultShareAppMessage } from '../../utils/default-share-app-message'
 
 function syncVipStatusText(): string {
   return formatVipStatusForDisplay(userInfoStore.userInfo?.vipExpiresAt)
@@ -13,6 +14,10 @@ Page({
     vipStatusText: '',
     redeemCode: '',
     redeeming: false,
+  },
+
+  onShareAppMessage() {
+    return defaultShareAppMessage()
   },
 
   onShow() {

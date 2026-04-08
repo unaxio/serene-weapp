@@ -1,5 +1,6 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
+const userinfo_1 = require("../../stores/userinfo");
 const report_ui_1 = require("../../constants/report-ui");
 const report_keywords_1 = require("../../utils/report-keywords");
 const word_cloud_1 = require("../../utils/word-cloud");
@@ -7,13 +8,7 @@ const report_storage_1 = require("../../utils/report-storage");
 const album_auth_1 = require("../../utils/album-auth");
 const report_canvas_export_1 = require("../../utils/report-canvas-export");
 const common_1 = require("../../utils/common");
-const userinfo_1 = require("../../stores/userinfo");
-const DEFAULT_AVATAR = '/assets/images/default_avatar.png';
-function resolveDisplayAvatarUrl() {
-    var _a;
-    const av = (((_a = userinfo_1.userInfoStore.userInfo) === null || _a === void 0 ? void 0 : _a.avatarUrl) || '').trim();
-    return av || DEFAULT_AVATAR;
-}
+const default_share_app_message_1 = require("../../utils/default-share-app-message");
 function getStrLenVisual(text) {
     let len = 0;
     for (let i = 0; i < text.length; i++) {
@@ -72,6 +67,12 @@ function buildSummaryBlocks(report, labels) {
         }
     });
     return out;
+}
+const DEFAULT_AVATAR = '/assets/images/default_avatar.png';
+function resolveDisplayAvatarUrl() {
+    var _a;
+    const av = (((_a = userinfo_1.userInfoStore.userInfo) === null || _a === void 0 ? void 0 : _a.avatarUrl) || '').trim();
+    return av || DEFAULT_AVATAR;
 }
 function mergeLabels(report) {
     const labels = { ...report_ui_1.REPORT_UI };
@@ -160,6 +161,9 @@ Page({
         cognitionLines: [],
         behaviorLines: [],
         displayAvatarUrl: DEFAULT_AVATAR,
+    },
+    onShareAppMessage() {
+        return (0, default_share_app_message_1.defaultShareAppMessage)();
     },
     onShow() {
         this.setData({ displayAvatarUrl: resolveDisplayAvatarUrl() });

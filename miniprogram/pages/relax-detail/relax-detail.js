@@ -2,9 +2,12 @@
 Object.defineProperty(exports, "__esModule", { value: true });
 const resource_1 = require("../../api/resource");
 const task_1 = require("../../api/task");
+const userinfo_1 = require("../../stores/userinfo");
 const resource_2 = require("../../utils/resource");
 const auth_guard_1 = require("../../utils/auth-guard");
 const common_1 = require("../../utils/common");
+const vip_guard_1 = require("../../utils/vip-guard");
+const default_share_app_message_1 = require("../../utils/default-share-app-message");
 function formatTime(seconds) {
     if (!Number.isFinite(seconds) || seconds < 0)
         return '00:00';
@@ -47,6 +50,9 @@ Page({
         totalDuration: 0,
         appBarPadStyle: '',
     },
+    onShareAppMessage() {
+        return (0, default_share_app_message_1.defaultShareAppMessage)();
+    },
     onLoad(q) {
         const id = q.id;
         if (!id) {
@@ -56,9 +62,18 @@ Page({
         const ext = this;
         ext._resourceId = id;
         ext._seekDragging = false;
-        (0, auth_guard_1.ensureSessionOnShow)().then((ok) => {
-            if (ok)
-                void this.load(id);
+        (0, auth_guard_1.ensureSessionOnShow)().then(async (ok) => {
+            if (!ok)
+                return;
+            if (!userinfo_1.userInfoStore.isVipMember) {
+                await (0, vip_guard_1.openVipGuardPromise)({
+                    content: '疗愈内容需开通会员后方可收听，请先兑换会员码。',
+                });
+                this.setData({ loading: false });
+                wx.navigateBack({ fail: () => { } });
+                return;
+            }
+            void this.load(id);
         });
     },
     alignAppBarWithCapsule() {
@@ -88,18 +103,21 @@ Page({
         if (ext._playTimeTimer != null)
             return;
         ext._playTimeTimer = setInterval(() => {
-            ext._actualPlayTime = (ext._actualPlayTime !== null && ext._actualPlayTime !== void 0 ? ext._actualPlayTime : 0) + 1;
+            var _a;
+            ext._actualPlayTime = ((_a = ext._actualPlayTime) !== null && _a !== void 0 ? _a : 0) + 1;
             this.maybeReportRelaxCheckinComplete();
         }, 1000);
     },
+    /** 与 AudioPlayer.vue：actualPlayTime >= floor(mediaDuration * 0.7) 时触发一次 */
     maybeReportRelaxCheckinComplete() {
+        var _a, _b;
         const ext = this;
         if (ext._checkinRelaxReported)
             return;
-        const target = ext._targetCheckinSeconds !== null && ext._targetCheckinSeconds !== void 0 ? ext._targetCheckinSeconds : 0;
+        const target = (_a = ext._targetCheckinSeconds) !== null && _a !== void 0 ? _a : 0;
         if (target <= 0)
             return;
-        if ((ext._actualPlayTime !== null && ext._actualPlayTime !== void 0 ? ext._actualPlayTime : 0) < target)
+        if (((_b = ext._actualPlayTime) !== null && _b !== void 0 ? _b : 0) < target)
             return;
         const resourceId = ext._resourceId;
         if (!resourceId)
@@ -115,13 +133,15 @@ Page({
         ext._relaxApiDuration = apiDurationSec;
         ext._actualPlayTime = 0;
         ext._checkinRelaxReported = false;
-        ext._targetCheckinSeconds = apiDurationSec > 0 ? Math.floor(apiDurationSec * 0.7) : 0;
+        ext._targetCheckinSeconds =
+            apiDurationSec > 0 ? Math.floor(apiDurationSec * 0.7) : 0;
     },
     updateRelaxCheckinTargetFromPlayer(ctxDurationSec) {
+        var _a;
         const ext = this;
         if (ext._checkinRelaxReported)
             return;
-        const apiD = ext._relaxApiDuration !== null && ext._relaxApiDuration !== void 0 ? ext._relaxApiDuration : 0;
+        const apiD = (_a = ext._relaxApiDuration) !== null && _a !== void 0 ? _a : 0;
         const ref = apiD > 0 ? apiD : ctxDurationSec > 0 ? ctxDurationSec : 0;
         ext._targetCheckinSeconds = ref > 0 ? Math.floor(ref * 0.7) : 0;
     },
@@ -166,6 +186,7 @@ Page({
             else if (d.mediaPath)
                 audioUrl = (0, resource_2.getMediaUrl)(d.mediaPath);
             const totalFromApi = typeof d.mediaDuration === 'number' && d.mediaDuration > 0 ? d.mediaDuration : 0;
+            this.resetRelaxCheckinState(totalFromApi);
             this.setData({
                 loading: false,
                 error: '',

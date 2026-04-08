@@ -109,7 +109,7 @@ class ScheduleStore {
     async loadResources() {
         this.isLoadingResources = true;
         try {
-            const [tag1Response, resourceResponse] = await Promise.all([(0, tag_1.getTag1List)(), (0, resource_1.getResourceList)({ pageSize: 100 })]);
+            const [tag1Response, resourceResponse] = await Promise.all([(0, tag_1.getTag1List)(), (0, resource_1.getResourceList)()]);
             const tagRaw = tag1Response;
             const resRaw = resourceResponse;
             this.tag1List = tagRaw.data || [];

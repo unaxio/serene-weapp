@@ -3,8 +3,8 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.ChatEngine = void 0;
 const chat_1 = require("../types/chat");
 const chat_2 = require("../api/chat");
-const channel_1 = require("../utils/channel");
 const common_1 = require("../utils/common");
+const CHAT_PRODUCT_CODE = 'MP_ENTERPRISE';
 function toView(m) {
     return {
         content: m.content,
@@ -302,7 +302,7 @@ class ChatEngine {
         }
         return null;
     }
-    callChatReply(textValue, userId, agentPersonaId, mode) {
+    callChatReply(textValue, userId, agentPersonaId) {
         (0, common_1.debugPrint)('[ChatEngine] callChatReply', textValue.substring(0, 40));
         this.settlePendingMessage();
         if (this.sseAbortFn) {
@@ -315,14 +315,13 @@ class ChatEngine {
         const currentPendingIndex = this.pendingAiMessageIndex;
         const currentConversationId = this.conversationId;
         const lang = this.determineLang(textValue);
-        const personaChannel = mode ? (0, channel_1.getPersonaChannelByMode)(mode) : undefined;
         const req = {
             userId,
             textValue,
             agentPersonaId,
             conversationId: this.conversationId,
             lang,
-            personaChannel,
+            productCode: CHAT_PRODUCT_CODE,
             chatList: this.convertUserMessagesToChatList(),
         };
         let resolver = null;

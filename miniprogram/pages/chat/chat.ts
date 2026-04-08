@@ -16,6 +16,7 @@ import type { AgentPersona } from '../../types/persona'
 type AgentPersonaRow = AgentPersona & { _iconUrl?: string }
 import type { OnceAssessReportResponse } from '../../types/report'
 import { writeReportDetailPayload, REPORT_FLOW_DONE_KEY } from '../../utils/report-storage'
+import { defaultShareAppMessage } from '../../utils/default-share-app-message'
 import type { ChatMessageView } from '../../services/chat-engine'
 
 const MODE = 'Chat'
@@ -168,6 +169,10 @@ Page({
     digitalPortraitUrl: '/assets/images/portrait.png',
     showPhoneBindSheet: false,
     phoneBindRestoreOfflineOnly: false,
+  },
+
+  onShareAppMessage() {
+    return defaultShareAppMessage()
   },
 
   syncDigitalPortraitUrl() {

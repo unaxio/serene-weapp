@@ -16,7 +16,8 @@ function getResourceList(params) {
     const qs = Object.keys(q)
         .map((k) => `${encodeURIComponent(k)}=${encodeURIComponent(q[k])}`)
         .join('&');
-    return request_1.default.get(qs ? `/resource?${qs}` : '/resource');
+    const groupUrl = '/resource/group/default';
+    return request_1.default.get(qs ? `${groupUrl}?${qs}` : groupUrl);
 }
 exports.getResourceList = getResourceList;
 function getResourceDetail(resourceId, query) {

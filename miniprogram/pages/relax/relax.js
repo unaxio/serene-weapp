@@ -7,6 +7,8 @@ const resource_1 = require("../../api/resource");
 const resource_2 = require("../../utils/resource");
 const common_1 = require("../../utils/common");
 const phone_guard_1 = require("../../utils/phone-guard");
+const vip_guard_1 = require("../../utils/vip-guard");
+const default_share_app_message_1 = require("../../utils/default-share-app-message");
 function durationLabel(r) {
     if (r.mediaDuration != null && r.mediaDuration > 0) {
         return `${Math.ceil(r.mediaDuration / 60)}分钟`;
@@ -28,6 +30,9 @@ Page({
         showPhoneBindSheet: false,
         phoneBindRestoreOfflineOnly: false,
     },
+    onShareAppMessage() {
+        return (0, default_share_app_message_1.defaultShareAppMessage)();
+    },
     onShow() {
         rootTab_1.rootTabStore.showTabs();
         (0, auth_guard_1.ensureSessionOnShow)().then((ok) => {
@@ -45,7 +50,7 @@ Page({
     async loadData() {
         this.setData({ isLoading: true, errorMessage: '' });
         try {
-            const [tag1Response, resourceResponse] = await Promise.all([(0, tag_1.getTag1List)(), (0, resource_1.getResourceList)({ pageSize: 100 })]);
+            const [tag1Response, resourceResponse] = await Promise.all([(0, tag_1.getTag1List)(), (0, resource_1.getResourceList)()]);
             const tagRaw = tag1Response;
             const resRaw = resourceResponse;
             const tag1List = tagRaw.data || [];
@@ -113,6 +118,11 @@ Page({
             phoneBindRestoreOfflineOnly: (0, phone_guard_1.isRestoreOfflineLoginOnly)(),
         }), () => this.setData({ showPhoneBindSheet: false, phoneBindRestoreOfflineOnly: false }));
         if (!ok)
+            return;
+        const vipOk = await (0, vip_guard_1.openVipGuardPromise)({
+            content: '疗愈内容需开通会员后方可收听，请先兑换会员码。',
+        });
+        if (!vipOk)
             return;
         wx.navigateTo({ url: `/pages/relax-detail/relax-detail?id=${encodeURIComponent(id)}` });
     },

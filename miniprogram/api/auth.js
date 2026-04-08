@@ -3,7 +3,7 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.wxBindPhone = exports.submitQuestionnaire = exports.wxAuthCodeLogin = exports.checkAuthStatus = void 0;
+exports.redeemVipCode = exports.wxBindPhone = exports.submitQuestionnaire = exports.wxAuthCodeLogin = exports.checkAuthStatus = void 0;
 const request_1 = __importDefault(require("../utils/request"));
 /** GET /auth/status — 返回体可能是 { statusCode, data } 或直接为用户信息 */
 function checkAuthStatus() {
@@ -24,3 +24,8 @@ function wxBindPhone(code) {
     return request_1.default.post('/auth/wx_bind_phone', { code });
 }
 exports.wxBindPhone = wxBindPhone;
+/** GET /auth/vip/redeem?code= — 兑换会员码，成功后需再拉 /auth/status */
+function redeemVipCode(code) {
+    return request_1.default.get('/auth/vip/redeem', { params: { code } });
+}
+exports.redeemVipCode = redeemVipCode;

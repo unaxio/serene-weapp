@@ -5,6 +5,7 @@ import { getImageUrl, getMediaUrl } from '../../utils/resource'
 import { ensureSessionOnShow } from '../../utils/auth-guard'
 import { printError } from '../../utils/common'
 import { openVipGuardPromise } from '../../utils/vip-guard'
+import { defaultShareAppMessage } from '../../utils/default-share-app-message'
 
 function formatTime(seconds: number): string {
   if (!Number.isFinite(seconds) || seconds < 0) return '00:00'
@@ -68,6 +69,10 @@ Page({
     totalTimeStr: '00:00',
     totalDuration: 0,
     appBarPadStyle: '',
+  },
+
+  onShareAppMessage() {
+    return defaultShareAppMessage()
   },
 
   onLoad(q: Record<string, string | undefined>) {

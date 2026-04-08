@@ -8,6 +8,7 @@ import { isRestoreOfflineLoginOnly } from '../../utils/phone-guard'
 import { getMoodAll, recordMoodApi } from '../../api/mood'
 import type { MoodItem } from '../../api/mood'
 import { getMoodOptionByScore, MOOD_OPTIONS } from '../../utils/mood'
+import { defaultShareAppMessage } from '../../utils/default-share-app-message'
 
 function badgeForPoints(points: number) {
   if (points < 1000) return 'Lv.1 初探者'
@@ -155,6 +156,10 @@ Page({
     moodHighlightScore: 50,
     moodDraftDiary: '',
     moodSubmitting: false,
+  },
+
+  onShareAppMessage() {
+    return defaultShareAppMessage()
   },
 
   onShow() {

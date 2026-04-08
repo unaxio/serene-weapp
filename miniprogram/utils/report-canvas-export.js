@@ -140,19 +140,23 @@ const REPORT_ASSET = {
     recCog: '/assets/images/icon_task_chat.png',
     recBeh: '/assets/images/icon_task_custom.png',
 };
-function loadReportExportImages(node) {
+const DEFAULT_EXPORT_AVATAR = '/assets/images/default_avatar.png';
+function loadReportExportImages(node, avatarSrc) {
+    const src = (avatarSrc || '').trim() || DEFAULT_EXPORT_AVATAR;
     return Promise.all([
         loadCanvasImage(node, REPORT_ASSET.bg),
         loadCanvasImage(node, REPORT_ASSET.logoH),
         loadCanvasImage(node, REPORT_ASSET.aiReport),
         loadCanvasImage(node, REPORT_ASSET.recCog),
         loadCanvasImage(node, REPORT_ASSET.recBeh),
-    ]).then(([bg, logoH, aiReport, recIconCog, recIconBeh]) => ({
+        loadCanvasImage(node, src),
+    ]).then(([bg, logoH, aiReport, recIconCog, recIconBeh, avatar]) => ({
         bg,
         logoH,
         aiReport,
         recIconCog,
         recIconBeh,
+        avatar,
     }));
 }
 /** 微信小程序 Canvas 单边最大像素（超出会抛 set height out of range） */
@@ -262,10 +266,21 @@ function drawReportContent(ctx, data, W, bgLogicalH, images) {
     const avR = rs(28, W);
     const avCx = oxl + rs(12, W) + avR;
     const avCy = overviewY0 + badgeH / 2;
-    ctx.fillStyle = '#e8eaf0';
+    const avBox = avR * 2;
+    const avLeft = avCx - avR;
+    const avTop = avCy - avR;
+    ctx.save();
     ctx.beginPath();
     ctx.arc(avCx, avCy, avR, 0, Math.PI * 2);
-    ctx.fill();
+    ctx.clip();
+    if (images.avatar && images.avatar.width > 0) {
+        drawImageCover(ctx, images.avatar, avLeft, avTop, avBox, avBox);
+    }
+    else {
+        ctx.fillStyle = '#e8eaf0';
+        ctx.fillRect(avLeft, avTop, avBox, avBox);
+    }
+    ctx.restore();
     ctx.fillStyle = C.text;
     ctx.textBaseline = 'middle';
     ctx.save();
@@ -539,7 +554,7 @@ function exportReportToTempFilePath(page, data) {
                 return;
             }
             ctx.scale(dpr * u, dpr * u);
-            loadReportExportImages(node).then((imgs) => {
+            loadReportExportImages(node, data.displayAvatarUrl || DEFAULT_EXPORT_AVATAR).then((imgs) => {
                 drawReportContent(ctx, data, layoutW, logicalH, imgs);
                 wx.canvasToTempFilePath({
                     canvas: node,

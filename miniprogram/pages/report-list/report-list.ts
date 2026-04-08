@@ -3,6 +3,7 @@ import type { ConversationReportItem } from '../../api/report'
 import type { OnceAssessReportResponse } from '../../types/report'
 import { ensureSessionOnShow } from '../../utils/auth-guard'
 import { writeReportDetailPayload } from '../../utils/report-storage'
+import { defaultShareAppMessage } from '../../utils/default-share-app-message'
 
 function formatDate(iso: string) {
   if (!iso) return ''
@@ -37,6 +38,10 @@ Page({
     loadingMore: false,
     showModal: false,
     modalReport: null as OnceAssessReportResponse | null,
+  },
+
+  onShareAppMessage() {
+    return defaultShareAppMessage()
   },
 
   onLoad() {

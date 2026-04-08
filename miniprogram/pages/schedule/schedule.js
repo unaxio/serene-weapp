@@ -8,6 +8,8 @@ const schedule_2 = require("../../types/schedule");
 const resource_1 = require("../../utils/resource");
 const common_1 = require("../../utils/common");
 const phone_guard_1 = require("../../utils/phone-guard");
+const vip_guard_1 = require("../../utils/vip-guard");
+const default_share_app_message_1 = require("../../utils/default-share-app-message");
 const WD_LABELS = ['一', '二', '三', '四', '五', '六', '日'];
 function weekdayText(d) {
     const day = d.getDay();
@@ -128,6 +130,9 @@ Page({
         showPhoneBindSheet: false,
         phoneBindRestoreOfflineOnly: false,
     },
+    onShareAppMessage() {
+        return (0, default_share_app_message_1.defaultShareAppMessage)();
+    },
     onLoad() {
         const ts = (0, schedule_date_1.startOfLocalDay)(new Date()).getTime();
         this.setData({ selectedDayTs: ts });
@@ -246,10 +251,20 @@ Page({
             return;
         await this.withPhoneGuard(async () => {
             if (ds.type === schedule_2.ScheduleType.relax && ds.resourceId) {
+                const vipOk = await (0, vip_guard_1.openVipGuardPromise)({
+                    content: '疗愈内容需开通会员后方可收听，请先兑换会员码。',
+                });
+                if (!vipOk)
+                    return;
                 wx.navigateTo({ url: `/pages/relax-detail/relax-detail?id=${encodeURIComponent(ds.resourceId)}` });
                 return;
             }
             if (ds.type === schedule_2.ScheduleType.chat) {
+                const vipOk = await (0, vip_guard_1.openVipGuardPromise)({
+                    content: '使用聊愈需开通会员，请先兑换会员码。',
+                });
+                if (!vipOk)
+                    return;
                 wx.switchTab({ url: '/pages/chat/chat' });
                 return;
             }

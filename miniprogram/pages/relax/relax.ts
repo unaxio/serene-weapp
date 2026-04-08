@@ -6,6 +6,7 @@ import { getImageUrl } from '../../utils/resource'
 import { printError } from '../../utils/common'
 import { isRestoreOfflineLoginOnly, openPhoneGuardPromise } from '../../utils/phone-guard'
 import { openVipGuardPromise } from '../../utils/vip-guard'
+import { defaultShareAppMessage } from '../../utils/default-share-app-message'
 
 type Tag2 = { id: string; name: string }
 type Tag1 = { name: string; tag2List: Tag2[] }
@@ -40,6 +41,10 @@ Page({
     filteredResources: [] as Resource[],
     showPhoneBindSheet: false,
     phoneBindRestoreOfflineOnly: false,
+  },
+
+  onShareAppMessage() {
+    return defaultShareAppMessage()
   },
 
   onShow() {

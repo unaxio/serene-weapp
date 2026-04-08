@@ -12,7 +12,9 @@ const chat_1 = require("../../api/chat");
 const task_1 = require("../../api/task");
 const common_1 = require("../../utils/common");
 const phone_guard_1 = require("../../utils/phone-guard");
+const vip_guard_1 = require("../../utils/vip-guard");
 const report_storage_1 = require("../../utils/report-storage");
+const default_share_app_message_1 = require("../../utils/default-share-app-message");
 const MODE = 'Chat';
 /** 与 vue3-src/views/ChatPage.vue dialogHeight 计算一致 */
 const DIALOG_DIGITAL_RESERVE_PX = 294;
@@ -147,6 +149,9 @@ Page({
         showPhoneBindSheet: false,
         phoneBindRestoreOfflineOnly: false,
     },
+    onShareAppMessage() {
+        return (0, default_share_app_message_1.defaultShareAppMessage)();
+    },
     syncDigitalPortraitUrl() {
         const photo = persona_1.personaStore.getSelectionByMode(MODE).digitalPersonaPhoto;
         this.setData({
@@ -277,7 +282,7 @@ Page({
     async loadAgentList() {
         this.setData({ agentListLoading: true, agentListError: '' });
         try {
-            const res = await (0, persona_2.getAgentPersonaList)('Chat');
+            const res = await (0, persona_2.getAgentPersonaList)();
             const raw = (res && res.data) || [];
             const list = raw.map((p) => ({
                 ...p,
@@ -335,6 +340,11 @@ Page({
         }), () => this.setData({ showPhoneBindSheet: false, phoneBindRestoreOfflineOnly: false }));
         if (!ok)
             return;
+        const vipOk = await (0, vip_guard_1.openVipGuardPromise)({
+            content: '使用聊愈需开通会员，请先兑换会员码。',
+        });
+        if (!vipOk)
+            return;
         (0, default_digital_persona_1.applyDefaultDigitalPersonaForChat)();
         this.syncDigitalPortraitUrl();
         this.setData({ showAgentModal: true, agentSelected: '' });
@@ -377,6 +387,7 @@ Page({
             self.durationTimer = null;
         }
     },
+    /** 同一轮对话只上报一次：满 5 分钟或累计 3 次成功发出并得到回复的用户消息，先到先触发 */
     tryReportChatCheckinOnce() {
         const self = this;
         if (self.hasReportedChatCheckin)
@@ -446,7 +457,7 @@ Page({
         const self = this;
         const agentPersonaId = persona_1.personaStore.getAgentPersonaId(MODE) || undefined;
         try {
-            await eng.callChatReply(t, uid, agentPersonaId, MODE);
+            await eng.callChatReply(t, uid, agentPersonaId);
             self.userMessageCountThisSession += 1;
             if (self.userMessageCountThisSession >= 3) {
                 this.tryReportChatCheckinOnce();

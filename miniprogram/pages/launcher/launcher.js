@@ -4,10 +4,14 @@ const userinfo_1 = require("../../stores/userinfo");
 const auth_guard_1 = require("../../utils/auth-guard");
 const auth_1 = require("../../api/auth");
 const common_1 = require("../../utils/common");
+const default_share_app_message_1 = require("../../utils/default-share-app-message");
 Page({
     data: {
         bootLoading: true,
         showQuestionnaire: false,
+    },
+    onShareAppMessage() {
+        return (0, default_share_app_message_1.defaultShareAppMessage)();
     },
     async onLoad() {
         (0, common_1.authLog)('launcher Page.onLoad 开始');

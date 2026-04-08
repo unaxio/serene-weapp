@@ -2,11 +2,16 @@ import { userInfoStore } from '../../stores/userinfo'
 import { runInitialAuth } from '../../utils/auth-guard'
 import { submitQuestionnaire } from '../../api/auth'
 import { authLog, printError } from '../../utils/common'
+import { defaultShareAppMessage } from '../../utils/default-share-app-message'
 
 Page({
   data: {
     bootLoading: true,
     showQuestionnaire: false,
+  },
+
+  onShareAppMessage() {
+    return defaultShareAppMessage()
   },
 
   async onLoad() {

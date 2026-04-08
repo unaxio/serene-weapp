@@ -11,6 +11,7 @@ import {
 import { ensureWritePhotosAlbum } from '../../utils/album-auth'
 import { exportReportToTempFilePath, type ReportCanvasPageData } from '../../utils/report-canvas-export'
 import { printError } from '../../utils/common'
+import { defaultShareAppMessage } from '../../utils/default-share-app-message'
 
 function getStrLenVisual(text: string): number {
   let len = 0
@@ -175,6 +176,10 @@ Page({
     cognitionLines: [] as string[],
     behaviorLines: [] as string[],
     displayAvatarUrl: DEFAULT_AVATAR,
+  },
+
+  onShareAppMessage() {
+    return defaultShareAppMessage()
   },
 
   onShow() {

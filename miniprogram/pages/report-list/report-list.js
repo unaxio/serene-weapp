@@ -3,6 +3,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 const report_1 = require("../../api/report");
 const auth_guard_1 = require("../../utils/auth-guard");
 const report_storage_1 = require("../../utils/report-storage");
+const default_share_app_message_1 = require("../../utils/default-share-app-message");
 function formatDate(iso) {
     if (!iso)
         return '';
@@ -36,6 +37,9 @@ Page({
         loadingMore: false,
         showModal: false,
         modalReport: null,
+    },
+    onShareAppMessage() {
+        return (0, default_share_app_message_1.defaultShareAppMessage)();
     },
     onLoad() {
         (0, auth_guard_1.ensureSessionOnShow)().then((ok) => {
