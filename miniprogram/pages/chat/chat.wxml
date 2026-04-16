@@ -113,6 +113,7 @@
       <view class="idle-welcome-glass">
         <text class="idle-welcome-text">{{ defaultWelcomeMessage }}</text>
       </view>
+      <text class="ai-tip ai-tip--idle">内容由AI生成</text>
       <view class="idle-start-wrap" bindtap="onStartChat" hover-class="idle-start-wrap--hover" hover-stay-time="100">
         <image class="start-img" src="/assets/images/main_btn_text.png" mode="aspectFit" />
       </view>

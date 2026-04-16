@@ -85,6 +85,14 @@ page {
   pointer-events: none;
 }
 
+.ai-tip--idle {
+  margin-top: 12rpx;
+  text-align: center;
+  font-size: 24rpx;
+  line-height: 36rpx;
+  color: #66709c;
+}
+
 /* bottom: 60rpx ≈ Vue 30px，底部贴在提示条上方；高度由 JS 测量 .middle-section--text 后按原公式算（键盘另适配） */
 .chat-dialog-outer {
   position: absolute;
