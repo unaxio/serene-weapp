@@ -6,6 +6,7 @@ import { ensureSessionOnShow } from '../../utils/auth-guard'
 import { printError } from '../../utils/common'
 import { openVipGuardPromise } from '../../utils/vip-guard'
 import { defaultShareAppMessage } from '../../utils/default-share-app-message'
+import { isLockScreenContinuePlayEnabled } from '../../utils/storage'
 
 function formatTime(seconds: number): string {
   if (!Number.isFinite(seconds) || seconds < 0) return '00:00'
@@ -47,6 +48,8 @@ type Detail = {
 
 type PageExt = {
   innerAudio?: WechatMiniprogram.InnerAudioContext
+  bgAudio?: WechatMiniprogram.BackgroundAudioManager
+  useBackgroundAudio?: boolean
   _seekDragging?: boolean
   _resourceId?: string
   _relaxApiDuration?: number
@@ -54,6 +57,7 @@ type PageExt = {
   _actualPlayTime?: number
   _checkinRelaxReported?: boolean
   _playTimeTimer?: ReturnType<typeof setInterval>
+  _bgManuallyStopped?: boolean
 }
 
 Page({
@@ -167,9 +171,41 @@ Page({
     ext._targetCheckinSeconds = ref > 0 ? Math.floor(ref * 0.7) : 0
   },
 
+  applyBackgroundAudioSource(
+    ctx: WechatMiniprogram.BackgroundAudioManager,
+    startFrom = 0
+  ) {
+    const title = this.data.title || '疗愈音频'
+    ctx.title = title
+    ctx.epname = title
+    if (this.data.bgUrl) ctx.coverImgUrl = this.data.bgUrl
+    ctx.startTime = startFrom
+    if (this.data.audioUrl) ctx.src = this.data.audioUrl
+  },
+
+  unbindBackgroundAudioEvents(ctx: WechatMiniprogram.BackgroundAudioManager) {
+    const mgr = ctx as WechatMiniprogram.BackgroundAudioManager & {
+      offCanplay?: () => void
+      offTimeUpdate?: () => void
+      offPlay?: () => void
+      offPause?: () => void
+      offStop?: () => void
+      offEnded?: () => void
+      offError?: () => void
+    }
+    mgr.offCanplay?.()
+    mgr.offTimeUpdate?.()
+    mgr.offPlay?.()
+    mgr.offPause?.()
+    mgr.offStop?.()
+    mgr.offEnded?.()
+    mgr.offError?.()
+  },
+
   destroyAudio() {
     const ext = this as unknown as PageExt
     this.stopRelaxPlayTimeTracking()
+    this.setData({ playing: false })
     try {
       ext.innerAudio?.stop()
       ext.innerAudio?.destroy()
@@ -177,9 +213,17 @@ Page({
       /* ignore */
     }
     ext.innerAudio = undefined
+    try {
+      if (ext.bgAudio) this.unbindBackgroundAudioEvents(ext.bgAudio)
+      ext.bgAudio?.stop()
+    } catch {
+      /* ignore */
+    }
+    ext.bgAudio = undefined
   },
 
   onBack() {
+    this.destroyAudio()
     wx.navigateBack({ delta: 1 })
   },
 
@@ -237,8 +281,67 @@ Page({
 
   initAudio(url: string, fallbackDuration: number) {
     this.destroyAudio()
-    wx.setInnerAudioOption({obeyMuteSwitch: false})
     const ext = this as unknown as PageExt
+    const useBackgroundAudio = isLockScreenContinuePlayEnabled()
+    ext.useBackgroundAudio = useBackgroundAudio
+    ext._bgManuallyStopped = false
+
+    if (useBackgroundAudio) {
+      const ctx = wx.getBackgroundAudioManager()
+      ext.bgAudio = ctx
+      this.unbindBackgroundAudioEvents(ctx)
+      this.applyBackgroundAudioSource(ctx)
+
+      ctx.onCanplay(() => {
+        const dur = ctx.duration
+        if (dur && dur > 0) {
+          this.setData({ totalDuration: dur, totalTimeStr: formatTime(dur) })
+          this.updateRelaxCheckinTargetFromPlayer(dur)
+        } else if (fallbackDuration > 0) {
+          this.setData({
+            totalDuration: fallbackDuration,
+            totalTimeStr: formatTime(fallbackDuration),
+          })
+        }
+      })
+      ctx.onTimeUpdate(() => {
+        if ((this as unknown as PageExt)._seekDragging) return
+        const dur = this.data.totalDuration || ctx.duration || 0
+        if (dur <= 0) return
+        const t = ctx.currentTime
+        const p = Math.min(100, Math.max(0, (t / dur) * 100))
+        this.setData({
+          currentTimeStr: formatTime(t),
+          progress: p,
+        })
+      })
+      ctx.onPlay(() => {
+        this.setData({ playing: true })
+        this.startRelaxPlayTimeTracking()
+      })
+      ctx.onPause(() => {
+        this.setData({ playing: false })
+        this.stopRelaxPlayTimeTracking()
+      })
+      ctx.onStop(() => {
+        ext._bgManuallyStopped = true
+        this.setData({ playing: false })
+        this.stopRelaxPlayTimeTracking()
+      })
+      ctx.onEnded(() => {
+        this.setData({ playing: false, progress: 0, currentTimeStr: '00:00' })
+        this.stopRelaxPlayTimeTracking()
+        if (ext.useBackgroundAudio && !ext._bgManuallyStopped && this.data.audioUrl) {
+          this.applyBackgroundAudioSource(ctx)
+        }
+      })
+      ctx.onError((err) => {
+        console.error('[relax-detail] background audio', err)
+      })
+      return
+    }
+
+    wx.setInnerAudioOption({ obeyMuteSwitch: false })
     const ctx = wx.createInnerAudioContext()
     ext.innerAudio = ctx
     ctx.loop = true
@@ -290,11 +393,27 @@ Page({
 
   toggleAudio() {
     const ext = this as unknown as PageExt
-    const ctx = ext.innerAudio
+    const ctx = ext.useBackgroundAudio ? ext.bgAudio : ext.innerAudio
     if (!ctx) return
     if (this.data.playing) {
+      ext._bgManuallyStopped = false
       ctx.pause()
     } else {
+      if (ext.useBackgroundAudio) {
+        const bg = ctx as WechatMiniprogram.BackgroundAudioManager
+        ext._bgManuallyStopped = false
+        if (!bg.src && this.data.audioUrl) {
+          this.applyBackgroundAudioSource(bg)
+          return
+        }
+        bg.play()
+        setTimeout(() => {
+          if (!this.data.playing && this.data.audioUrl) {
+            this.applyBackgroundAudioSource(bg, 0)
+          }
+        }, 120)
+        return
+      }
       ctx.play()
     }
   },
@@ -315,7 +434,7 @@ Page({
     const dur = this.data.totalDuration
     const t = dur > 0 ? (p / 100) * dur : 0
     const ext = this as unknown as PageExt
-    const ctx = ext.innerAudio
+    const ctx = ext.useBackgroundAudio ? ext.bgAudio : ext.innerAudio
     if (ctx && dur > 0) {
       try {
         ctx.seek(t)

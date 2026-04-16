@@ -1,4 +1,9 @@
-import { STORAGE_SERENE_OFFLINE, STORAGE_TOKEN, STORAGE_USER_ID } from '../constants/storage-keys'
+import {
+  STORAGE_LOCK_SCREEN_CONTINUE_PLAY,
+  STORAGE_SERENE_OFFLINE,
+  STORAGE_TOKEN,
+  STORAGE_USER_ID,
+} from '../constants/storage-keys'
 
 export function getToken(): string {
   try {
@@ -71,4 +76,19 @@ export function setSereneOffline(on: boolean) {
 
 export function clearSereneOffline() {
   setSereneOffline(false)
+}
+
+/** 「锁屏继续播放」默认开启：仅当明确写入 false 时关闭 */
+export function isLockScreenContinuePlayEnabled(): boolean {
+  try {
+    const v = wx.getStorageSync(STORAGE_LOCK_SCREEN_CONTINUE_PLAY)
+    if (v === false || v === 0 || v === '0') return false
+    return true
+  } catch {
+    return true
+  }
+}
+
+export function setLockScreenContinuePlayEnabled(on: boolean) {
+  wx.setStorageSync(STORAGE_LOCK_SCREEN_CONTINUE_PLAY, on ? '1' : '0')
 }

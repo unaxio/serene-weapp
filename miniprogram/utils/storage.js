@@ -1,6 +1,6 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.clearSereneOffline = exports.setSereneOffline = exports.isSereneOffline = exports.clearAuthStorage = exports.removeUserId = exports.setUserId = exports.getUserId = exports.removeToken = exports.setToken = exports.getToken = void 0;
+exports.setLockScreenContinuePlayEnabled = exports.isLockScreenContinuePlayEnabled = exports.clearSereneOffline = exports.setSereneOffline = exports.isSereneOffline = exports.clearAuthStorage = exports.removeUserId = exports.setUserId = exports.getUserId = exports.removeToken = exports.setToken = exports.getToken = void 0;
 const storage_keys_1 = require("../constants/storage-keys");
 function getToken() {
     try {
@@ -82,3 +82,20 @@ function clearSereneOffline() {
     setSereneOffline(false);
 }
 exports.clearSereneOffline = clearSereneOffline;
+/** 「锁屏继续播放」默认开启：仅当明确写入 false 时关闭 */
+function isLockScreenContinuePlayEnabled() {
+    try {
+        const v = wx.getStorageSync(storage_keys_1.STORAGE_LOCK_SCREEN_CONTINUE_PLAY);
+        if (v === false || v === 0 || v === '0')
+            return false;
+        return true;
+    }
+    catch (_a) {
+        return true;
+    }
+}
+exports.isLockScreenContinuePlayEnabled = isLockScreenContinuePlayEnabled;
+function setLockScreenContinuePlayEnabled(on) {
+    wx.setStorageSync(storage_keys_1.STORAGE_LOCK_SCREEN_CONTINUE_PLAY, on ? '1' : '0');
+}
+exports.setLockScreenContinuePlayEnabled = setLockScreenContinuePlayEnabled;

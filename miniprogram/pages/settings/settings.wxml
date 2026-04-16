@@ -5,9 +5,18 @@
         <text class="cell-label">会员信息</text>
         <text class="cell-arrow">›</text>
       </view>
-      <view class="cell cell--last" bindtap="goReports" hover-class="cell--hover" hover-stay-time="80">
+      <view class="cell" bindtap="goReports" hover-class="cell--hover" hover-stay-time="80">
         <text class="cell-label">查看历史报告</text>
         <text class="cell-arrow">›</text>
+      </view>
+      <view class="cell cell--last">
+        <text class="cell-label">锁屏继续播放</text>
+        <switch
+          class="cell-switch"
+          color="#1677ff"
+          checked="{{ lockScreenContinuePlay }}"
+          bindchange="onLockScreenContinuePlayChange"
+        />
       </view>
     </view>
   </scroll-view>

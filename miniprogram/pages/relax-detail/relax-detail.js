@@ -8,6 +8,7 @@ const auth_guard_1 = require("../../utils/auth-guard");
 const common_1 = require("../../utils/common");
 const vip_guard_1 = require("../../utils/vip-guard");
 const default_share_app_message_1 = require("../../utils/default-share-app-message");
+const storage_1 = require("../../utils/storage");
 function formatTime(seconds) {
     if (!Number.isFinite(seconds) || seconds < 0)
         return '00:00';
@@ -145,20 +146,51 @@ Page({
         const ref = apiD > 0 ? apiD : ctxDurationSec > 0 ? ctxDurationSec : 0;
         ext._targetCheckinSeconds = ref > 0 ? Math.floor(ref * 0.7) : 0;
     },
+    applyBackgroundAudioSource(ctx, startFrom = 0) {
+        const title = this.data.title || '疗愈音频';
+        ctx.title = title;
+        ctx.epname = title;
+        if (this.data.bgUrl)
+            ctx.coverImgUrl = this.data.bgUrl;
+        ctx.startTime = startFrom;
+        if (this.data.audioUrl)
+            ctx.src = this.data.audioUrl;
+    },
+    unbindBackgroundAudioEvents(ctx) {
+        var _a, _b, _c, _d, _e, _f, _g;
+        (_a = ctx.offCanplay) === null || _a === void 0 ? void 0 : _a.call(ctx);
+        (_b = ctx.offTimeUpdate) === null || _b === void 0 ? void 0 : _b.call(ctx);
+        (_c = ctx.offPlay) === null || _c === void 0 ? void 0 : _c.call(ctx);
+        (_d = ctx.offPause) === null || _d === void 0 ? void 0 : _d.call(ctx);
+        (_e = ctx.offStop) === null || _e === void 0 ? void 0 : _e.call(ctx);
+        (_f = ctx.offEnded) === null || _f === void 0 ? void 0 : _f.call(ctx);
+        (_g = ctx.offError) === null || _g === void 0 ? void 0 : _g.call(ctx);
+    },
     destroyAudio() {
-        var _a, _b;
+        var _a, _b, _c;
         const ext = this;
         this.stopRelaxPlayTimeTracking();
+        this.setData({ playing: false });
         try {
             (_a = ext.innerAudio) === null || _a === void 0 ? void 0 : _a.stop();
             (_b = ext.innerAudio) === null || _b === void 0 ? void 0 : _b.destroy();
         }
-        catch (_c) {
+        catch (_d) {
             /* ignore */
         }
         ext.innerAudio = undefined;
+        try {
+            if (ext.bgAudio)
+                this.unbindBackgroundAudioEvents(ext.bgAudio);
+            (_c = ext.bgAudio) === null || _c === void 0 ? void 0 : _c.stop();
+        }
+        catch (_e) {
+            /* ignore */
+        }
+        ext.bgAudio = undefined;
     },
     onBack() {
+        this.destroyAudio();
         wx.navigateBack({ delta: 1 });
     },
     onRetry() {
@@ -212,8 +244,67 @@ Page({
     },
     initAudio(url, fallbackDuration) {
         this.destroyAudio();
-        wx.setInnerAudioOption({ obeyMuteSwitch: false });
         const ext = this;
+        const useBackgroundAudio = (0, storage_1.isLockScreenContinuePlayEnabled)();
+        ext.useBackgroundAudio = useBackgroundAudio;
+        ext._bgManuallyStopped = false;
+        if (useBackgroundAudio) {
+            const ctx = wx.getBackgroundAudioManager();
+            ext.bgAudio = ctx;
+            this.unbindBackgroundAudioEvents(ctx);
+            this.applyBackgroundAudioSource(ctx);
+            ctx.onCanplay(() => {
+                const dur = ctx.duration;
+                if (dur && dur > 0) {
+                    this.setData({ totalDuration: dur, totalTimeStr: formatTime(dur) });
+                    this.updateRelaxCheckinTargetFromPlayer(dur);
+                }
+                else if (fallbackDuration > 0) {
+                    this.setData({
+                        totalDuration: fallbackDuration,
+                        totalTimeStr: formatTime(fallbackDuration),
+                    });
+                }
+            });
+            ctx.onTimeUpdate(() => {
+                if (this._seekDragging)
+                    return;
+                const dur = this.data.totalDuration || ctx.duration || 0;
+                if (dur <= 0)
+                    return;
+                const t = ctx.currentTime;
+                const p = Math.min(100, Math.max(0, (t / dur) * 100));
+                this.setData({
+                    currentTimeStr: formatTime(t),
+                    progress: p,
+                });
+            });
+            ctx.onPlay(() => {
+                this.setData({ playing: true });
+                this.startRelaxPlayTimeTracking();
+            });
+            ctx.onPause(() => {
+                this.setData({ playing: false });
+                this.stopRelaxPlayTimeTracking();
+            });
+            ctx.onStop(() => {
+                ext._bgManuallyStopped = true;
+                this.setData({ playing: false });
+                this.stopRelaxPlayTimeTracking();
+            });
+            ctx.onEnded(() => {
+                this.setData({ playing: false, progress: 0, currentTimeStr: '00:00' });
+                this.stopRelaxPlayTimeTracking();
+                if (ext.useBackgroundAudio && !ext._bgManuallyStopped && this.data.audioUrl) {
+                    this.applyBackgroundAudioSource(ctx);
+                }
+            });
+            ctx.onError((err) => {
+                console.error('[relax-detail] background audio', err);
+            });
+            return;
+        }
+        wx.setInnerAudioOption({ obeyMuteSwitch: false });
         const ctx = wx.createInnerAudioContext();
         ext.innerAudio = ctx;
         ctx.loop = true;
@@ -263,13 +354,29 @@ Page({
     },
     toggleAudio() {
         const ext = this;
-        const ctx = ext.innerAudio;
+        const ctx = ext.useBackgroundAudio ? ext.bgAudio : ext.innerAudio;
         if (!ctx)
             return;
         if (this.data.playing) {
+            ext._bgManuallyStopped = false;
             ctx.pause();
         }
         else {
+            if (ext.useBackgroundAudio) {
+                const bg = ctx;
+                ext._bgManuallyStopped = false;
+                if (!bg.src && this.data.audioUrl) {
+                    this.applyBackgroundAudioSource(bg);
+                    return;
+                }
+                bg.play();
+                setTimeout(() => {
+                    if (!this.data.playing && this.data.audioUrl) {
+                        this.applyBackgroundAudioSource(bg, 0);
+                    }
+                }, 120);
+                return;
+            }
             ctx.play();
         }
     },
@@ -288,7 +395,7 @@ Page({
         const dur = this.data.totalDuration;
         const t = dur > 0 ? (p / 100) * dur : 0;
         const ext = this;
-        const ctx = ext.innerAudio;
+        const ctx = ext.useBackgroundAudio ? ext.bgAudio : ext.innerAudio;
         if (ctx && dur > 0) {
             try {
                 ctx.seek(t);

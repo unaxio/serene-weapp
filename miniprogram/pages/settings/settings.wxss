@@ -51,6 +51,11 @@
   margin-right: -4rpx;
 }
 
+.cell-switch {
+  transform: scale(0.9);
+  transform-origin: center right;
+}
+
 .settings-footer {
   flex-shrink: 0;
   padding: 24rpx 32rpx calc(24rpx + env(safe-area-inset-bottom));
