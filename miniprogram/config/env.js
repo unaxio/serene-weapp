@@ -1,7 +1,7 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.CDN_BASE = exports.CDN_STATIC_PREFIX = exports.API_BASE_URL = exports.resolveCdnStaticPrefix = exports.resolveApiBaseUrl = exports.USE_LOCAL_API_IN_DEVTOOLS = exports.CDN_ORIGIN = void 0;
-const PRODUCTION_API_BASE = 'https://serene.org.cn/api';
+const PRODUCTION_API_BASE = 'https://app.serene.org.cn/api';
 const LOCAL_API_BASE = 'http://localhost:8000/api';
 /** CDN 根域名；静态资源实际路径为 `${CDN_ORIGIN}/dev` 或 `/prod` */
 exports.CDN_ORIGIN = 'https://cdn.serene.org.cn';

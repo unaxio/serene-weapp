@@ -1,4 +1,4 @@
-const PRODUCTION_API_BASE = 'https://serene.org.cn/api'
+const PRODUCTION_API_BASE = 'https://app.serene.org.cn/api'
 const LOCAL_API_BASE = 'http://localhost:8000/api'
 
 /** CDN 根域名；静态资源实际路径为 `${CDN_ORIGIN}/dev` 或 `/prod` */
